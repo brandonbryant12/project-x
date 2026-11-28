@@ -2,12 +2,13 @@ import type { SkillDetail } from '@repo/api';
 import { SKILL_DOMAINS, type Level, type SkillDomain, type SkillTier } from '@repo/domain';
 import {
   Button,
-  cn,
   Field,
   FieldHint,
   Input,
   Label,
   NativeSelect,
+  SegmentedControl,
+  SegmentedItem,
   Tabs,
   TabsContent,
   TabsList,
@@ -75,12 +76,12 @@ const LevelEditorTabs = ({
   readonly onChange: (level: Level, patch: Partial<LevelDraft>) => void;
 }) => (
   <div className="grid gap-2">
-    <Label>4-level skill ladder &amp; observable indicators</Label>
+    <Label>4-level skill ladder and observable indicators</Label>
     <Tabs defaultValue="2">
       <TabsList className="flex-wrap">
         {levels.map((l) => (
           <TabsTrigger key={l.level} value={String(l.level)}>
-            L{l.level} · {levelName(l.level)}
+            Level {l.level} · {levelName(l.level)}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -171,24 +172,20 @@ const SkillMetadataFields = ({
     <div className="grid gap-3 sm:grid-cols-2">
       <Field>
         <Label>Catalog tier</Label>
-        <div className="flex gap-2">
-          {(['core', 'common'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={tier === t}
-              onClick={() => onTier(t)}
-              className={cn(
-                'h-9 flex-1 cursor-pointer rounded-control border text-ui font-medium transition-colors',
-                tier === t
-                  ? 'border-primary bg-primary-soft text-primary-ink'
-                  : 'border-line text-ink-2 hover:bg-sunken',
-              )}
-            >
-              {t === 'core' ? 'Core skill' : 'Common skill'}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          type="single"
+          value={tier}
+          onValueChange={(v) => v && onTier(v as SkillTier)}
+          aria-label="Catalog tier"
+          className="w-full"
+        >
+          <SegmentedItem value="core" className="flex-1">
+            Core skill
+          </SegmentedItem>
+          <SegmentedItem value="common" className="flex-1">
+            Common skill
+          </SegmentedItem>
+        </SegmentedControl>
       </Field>
       <Field>
         <Label htmlFor="studio-outcome">Business outcome</Label>
@@ -215,7 +212,7 @@ const SkillMetadataFields = ({
     </Field>
 
     <Field>
-      <Label htmlFor="studio-tags">Discovery tags (comma-separated)</Label>
+      <Label htmlFor="studio-tags">Search keywords (comma-separated)</Label>
       <Input
         id="studio-tags"
         value={tagsText}
@@ -228,7 +225,7 @@ const SkillMetadataFields = ({
 
 /**
  * Skill Catalog Authoring Studio dialog:
- * creates new published skills (v1) or edits & publishes a new version (vN+1)
+ * creates new published skills (v1) or edits and publishes a new version (vN+1)
  * while preserving historical observations pinned to prior skill versions.
  */
 export const SkillStudioDialog = ({
@@ -253,14 +250,14 @@ export const SkillStudioDialog = ({
 
   const create = useApiMutation('catalog', 'createSkill', {
     onSuccess: (created) => {
-      toast.success(`Published “${created.name}” to the skill catalog.`);
+      toast.success(`Published "${created.name}" to the skill catalog.`);
       onSaved?.(created);
       onClose();
     },
   });
   const update = useApiMutation('catalog', 'updateSkill', {
     onSuccess: (updated) => {
-      toast.success(`Updated “${updated.name}” (v${updated.version}).`);
+      toast.success(`Updated "${updated.name}" (v${updated.version}).`);
       onSaved?.(updated);
       onClose();
     },
@@ -317,7 +314,7 @@ export const SkillStudioDialog = ({
       description={
         skill
           ? `Publishing edits creates version ${skill.version + 1} while preserving past observations.`
-          : 'Define a firm skill with Core/Common tier, tags, and 4 observable levels.'
+          : 'Define a firm skill with Core or Common tier, search keywords, and 4 observable levels.'
       }
     >
       <form className="grid max-h-[75vh] gap-4 overflow-y-auto pr-1" onSubmit={submit}>
@@ -356,7 +353,7 @@ export const SkillStudioDialog = ({
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={!valid || pending}>
-            {pending ? 'Publishing…' : actionLabel}
+            {pending ? 'Publishing...' : actionLabel}
           </Button>
         </div>
       </form>

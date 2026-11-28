@@ -3,14 +3,14 @@ import { RESOURCE_KINDS, type Level, type ResourceKind, type SkillResource } fro
 import {
   Button,
   Card,
-  cn,
   Field,
   FieldHint,
   Input,
   Label,
   NativeSelect,
-  Pill,
   SectionLabel,
+  SegmentedControl,
+  SegmentedItem,
   Textarea,
   toast,
 } from '@repo/ui';
@@ -180,7 +180,7 @@ const AddResourceDialog = ({
             variant="primary"
             disabled={title.trim().length < 2 || add.isPending}
           >
-            {add.isPending ? 'Adding…' : 'Add resource'}
+            {add.isPending ? 'Adding...' : 'Add resource'}
           </Button>
         </div>
       </form>
@@ -188,7 +188,7 @@ const AddResourceDialog = ({
   );
 };
 
-const ResourceCard = ({
+const ResourceRow = ({
   resource,
   canEdit,
   removing,
@@ -203,34 +203,33 @@ const ResourceCard = ({
   const meta = KIND_META[resource.kind];
   const Icon = meta.icon;
   return (
-    <li className="flex items-start gap-3.5 px-4 py-4 transition-colors duration-150 hover:bg-sunken/45 md:px-5">
+    <li className="flex items-start gap-3.5 px-5 py-4 transition-[background-color] duration-150 hover:bg-sunken/50">
       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-control bg-primary-soft text-primary-ink">
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="grid min-w-0 flex-1 gap-1">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           {resource.url ? (
             <a
               href={resource.url}
               target="_blank"
               rel="noreferrer"
-              className="group/link inline-flex items-center gap-1 text-ui font-semibold text-ink transition-colors hover:text-primary-ink hover:underline"
+              className="group/link inline-flex items-center gap-1 text-body font-semibold text-ink transition-[color] duration-150 hover:text-primary-ink hover:underline"
             >
               {resource.title}
-              <ExternalLinkIcon className="size-3.5 text-ink-3 transition-transform duration-150 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:text-primary-ink" />
+              <ExternalLinkIcon className="size-3.5 text-ink-3 transition-[transform,color] duration-150 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:text-primary-ink" />
             </a>
           ) : (
-            <span className="text-ui font-semibold text-ink">{resource.title}</span>
+            <span className="text-body font-semibold text-ink">{resource.title}</span>
           )}
-          <Pill tone="outline">L{resource.level}</Pill>
-          <Pill tone="neutral">{meta.label}</Pill>
-          {resource.durationMinutes ? (
-            <span className="font-mono text-meta text-ink-3 tabular">
-              {resource.durationMinutes} min
-            </span>
-          ) : null}
+          <span className="text-sm text-ink-3 tabular">
+            Level {resource.level} · {meta.label}
+            {resource.durationMinutes ? ` · ${resource.durationMinutes} min` : ''}
+          </span>
         </div>
-        {resource.summary ? <p className="text-ui text-ink-2">{resource.summary}</p> : null}
+        {resource.summary ? (
+          <p className="max-w-prose text-body text-ink-2">{resource.summary}</p>
+        ) : null}
       </div>
       {canEdit && confirming ? (
         <div className="flex shrink-0 animate-fade-up items-center gap-1">
@@ -272,7 +271,7 @@ export const SkillPlaybooksSection = ({
   readonly skill: SkillDetail;
   readonly canEdit: boolean;
 }) => {
-  const [levelFilter, setLevelFilter] = useState<'all' | Level>('all');
+  const [levelFilter, setLevelFilter] = useState<string>('all');
   const [adding, setAdding] = useState(false);
 
   const remove = useApiMutation('catalog', 'removeResource', {
@@ -282,13 +281,13 @@ export const SkillPlaybooksSection = ({
   const visible =
     levelFilter === 'all'
       ? skill.resources.toSorted((a, b) => a.level - b.level)
-      : skill.resources.filter((r) => r.level === levelFilter);
+      : skill.resources.filter((r) => r.level === Number(levelFilter));
 
   return (
-    <section className="grid gap-3" aria-labelledby="playbooks-heading">
+    <section className="grid gap-3.5" aria-labelledby="playbooks-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionLabel id="playbooks-heading">
-          Level-up playbooks &amp; resources ({skill.resources.length})
+          Playbooks and resources ({skill.resources.length})
         </SectionLabel>
         {canEdit ? (
           <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
@@ -298,31 +297,26 @@ export const SkillPlaybooksSection = ({
       </div>
 
       {skill.resources.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {(['all', 1, 2, 3, 4] as const).map((lvl) => (
-            <button
-              key={String(lvl)}
-              type="button"
-              aria-pressed={levelFilter === lvl}
-              onClick={() => setLevelFilter(lvl)}
-              className={cn(
-                'h-7 cursor-pointer rounded-full border px-2.5 text-meta font-medium transition-colors',
-                levelFilter === lvl
-                  ? 'border-primary bg-primary-soft text-primary-ink'
-                  : 'border-line text-ink-3 hover:bg-sunken hover:text-ink',
-              )}
-            >
-              {lvl === 'all' ? 'All levels' : `Level ${lvl}`}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          type="single"
+          value={levelFilter}
+          onValueChange={(v) => v && setLevelFilter(v)}
+          aria-label="Filter resources by level"
+          className="flex-wrap justify-self-start"
+        >
+          <SegmentedItem value="all">All levels</SegmentedItem>
+          <SegmentedItem value="1">Level 1</SegmentedItem>
+          <SegmentedItem value="2">Level 2</SegmentedItem>
+          <SegmentedItem value="3">Level 3</SegmentedItem>
+          <SegmentedItem value="4">Level 4</SegmentedItem>
+        </SegmentedControl>
       ) : null}
 
       {visible.length > 0 ? (
         <Card>
           <ul className="divide-y divide-line">
             {visible.map((r) => (
-              <ResourceCard
+              <ResourceRow
                 key={r.id}
                 resource={r}
                 canEdit={canEdit}
@@ -333,8 +327,8 @@ export const SkillPlaybooksSection = ({
           </ul>
         </Card>
       ) : (
-        <Card className="grid gap-2 p-5 text-ui text-ink-2">
-          <p className="font-medium text-ink">No playbook resources for this level yet</p>
+        <Card className="grid gap-1.5 p-5 text-body text-ink-2">
+          <p className="font-semibold text-ink">No playbook resources for this level yet</p>
           <p>
             {canEdit
               ? 'Add a conversation script, sample call checklist, or internal guide so advisors know how to practice this level.'

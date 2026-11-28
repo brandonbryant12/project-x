@@ -33,6 +33,17 @@ export const relativeDays = (iso: string, now = new Date()) => {
   return formatDate(iso, { year: 'numeric' });
 };
 
+export const formatHorizonRemaining = (daysRemaining: number) => {
+  if (daysRemaining < 0) return 'Ended';
+  if (daysRemaining === 0) return 'Ends today';
+  if (daysRemaining === 1) return '1 day left';
+  if (daysRemaining <= 14) return `${daysRemaining} days left`;
+  const weeks = Math.round(daysRemaining / 7);
+  if (weeks < 10) return `${weeks} weeks left`;
+  const months = Math.max(2, Math.round(daysRemaining / 30));
+  return `${months} months left`;
+};
+
 export const levelName = (level: number) => LEVEL_NAMES[level as 1 | 2 | 3 | 4] ?? `Level ${level}`;
 export const kindLabel = (kind: InteractionKind) => INTERACTION_KIND_LABELS[kind];
 export const domainLabel = (domain: string) =>
@@ -53,5 +64,11 @@ export const todayIso = () => {
 export const daysAgoIso = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+export const addDaysIso = (n: number, from = new Date()) => {
+  const d = new Date(from);
+  d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };

@@ -79,5 +79,6 @@ export const buildAdoption = Effect.fn('hub.adoption')(function* () {
     medianDaysToSign: days.length >= MIN_CELL ? round1(median(days)) : null,
     expiryRate:
       closed.length >= MIN_CELL ? Math.round((1000 * expired) / closed.length) / 1000 : null,
+    plansByTier: coverage.plansByTier,
   } satisfies AdoptionView;
 });

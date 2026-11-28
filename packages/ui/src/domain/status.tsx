@@ -22,8 +22,8 @@ const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
 /**
- * Dates, not countdowns (ux-brief §3 "Expiry without anxiety"). Warning tone
- * only within three days. Never red.
+ * Dates, not countdowns ("Expiry without anxiety"). Warning dot only within
+ * three days. Never red, never ticking timers.
  */
 export const describeDue = (dueAt: string, now = new Date()) => {
   const due = new Date(dueAt);
@@ -52,7 +52,7 @@ export const DueLabel = ({
   const due = describeDue(dueAt);
   return (
     <span
-      className={cn('inline-flex items-center gap-1.5 text-meta text-ink-3 tabular', className)}
+      className={cn('inline-flex items-center gap-1.5 text-sm text-ink-3 tabular', className)}
       title={new Date(dueAt).toLocaleString()}
     >
       {due.soon ? <span aria-hidden className="size-1.5 rounded-full bg-warning" /> : null}
@@ -77,9 +77,9 @@ export const CriteriaChecklist = ({
   readonly className?: string;
 }) => (
   <div className={cn('grid gap-3', className)}>
-    <ul className="grid gap-1.5">
+    <ul className="grid gap-2">
       {criteria.map((c) => (
-        <li key={c.key} className="flex items-center gap-2 text-ui">
+        <li key={c.key} className="flex items-center gap-2 text-body">
           {c.met ? (
             <CircleCheckIcon aria-hidden className="size-4 text-success" />
           ) : (
@@ -90,7 +90,7 @@ export const CriteriaChecklist = ({
         </li>
       ))}
     </ul>
-    {nextStep ? <p className="text-ui text-ink-2">{nextStep}</p> : null}
+    {nextStep ? <p className="text-body text-ink-2">{nextStep}</p> : null}
   </div>
 );
 
@@ -136,8 +136,8 @@ export const LifecycleTimeline = ({ items }: { readonly items: ReadonlyArray<Tim
           aria-hidden
           className="absolute top-1.5 -left-[23.5px] size-2 rounded-full border border-line-strong bg-surface"
         />
-        <p className="text-ui text-ink">{item.title}</p>
-        <p className="text-meta text-ink-3">
+        <p className="text-body text-ink">{item.title}</p>
+        <p className="text-sm text-ink-3 tabular">
           {new Date(item.at).toLocaleDateString(undefined, {
             day: 'numeric',
             month: 'short',
@@ -163,11 +163,11 @@ export const EmptyState = ({
 }) => (
   <div
     className={cn(
-      'flex flex-col items-start gap-3 rounded-card border border-dashed border-line-strong px-6 py-8',
+      'flex flex-col items-start gap-3 rounded-card border border-dashed border-line-strong bg-surface/60 px-6 py-8',
       className,
     )}
   >
-    {title ? <p className="font-serif text-h2 text-ink">{title}</p> : null}
+    {title ? <p className="font-display text-heading font-semibold text-ink">{title}</p> : null}
     <p className="max-w-prose text-body text-ink-2">{children}</p>
     {action ? <div className="mt-1 flex flex-wrap gap-2">{action}</div> : null}
   </div>

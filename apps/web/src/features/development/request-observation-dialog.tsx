@@ -29,8 +29,8 @@ import { formatDate } from '@/lib/format.ts';
 
 const MODE_HINT: Record<ObservationMode, string> = {
   saw_it: 'They were there',
-  reviewed_work: 'They’ll review what I share',
-  discussed: 'We’ll debrief',
+  reviewed_work: 'They will review what I share',
+  discussed: 'We will debrief',
 };
 
 type Eligible = InteractionView['eligibleObservers'][number];
@@ -45,7 +45,7 @@ const ObserverPicker = ({
   readonly onChange: (id: PersonId) => void;
 }) => (
   <fieldset className="grid gap-3">
-    <legend className="mb-1 text-ui font-medium text-ink">Who</legend>
+    <legend className="mb-1 text-sm font-medium text-ink">Who</legend>
     {(
       [
         ['leader', 'Your leader'],
@@ -57,14 +57,14 @@ const ObserverPicker = ({
       if (people.length === 0) return null;
       return (
         <div key={basis} className="grid gap-1.5">
-          <p className="text-meta text-ink-3">{label}</p>
+          <p className="text-sm text-ink-3">{label}</p>
           {people.map((o) => (
             <label
               key={o.person.id}
               className={cn(
-                'flex min-h-14 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-colors',
+                'flex min-h-14 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-[border-color,background-color] duration-160 ease-standard',
                 value === o.person.id
-                  ? 'border-primary bg-primary-soft/40'
+                  ? 'border-primary bg-primary-soft/50'
                   : 'border-line hover:bg-sunken',
               )}
             >
@@ -77,8 +77,8 @@ const ObserverPicker = ({
               />
               <PersonAvatar person={o.person} size="md" />
               <span className="grid flex-1">
-                <span className="text-ui font-medium text-ink">{o.person.displayName}</span>
-                <span className="text-meta text-ink-3">{o.hint ?? o.person.title}</span>
+                <span className="text-body font-medium text-ink">{o.person.displayName}</span>
+                <span className="text-sm text-ink-3">{o.hint ?? o.person.title}</span>
               </span>
               {value === o.person.id ? <CheckIcon className="size-4 text-primary" /> : null}
             </label>
@@ -110,9 +110,9 @@ const SkillPicker = ({
             aria-pressed={on}
             onClick={() => onToggle(s.id)}
             className={cn(
-              'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-ui transition-colors',
+              'inline-flex h-8.5 cursor-pointer items-center rounded-control border px-3 text-sm transition-[border-color,background-color,color] duration-160 ease-standard',
               on
-                ? 'border-primary bg-primary-soft text-primary-ink'
+                ? 'border-primary bg-primary-soft font-medium text-primary-ink'
                 : 'border-line text-ink-2 hover:bg-sunken',
             )}
           >
@@ -121,14 +121,12 @@ const SkillPicker = ({
         );
       })}
     </div>
-    <FieldHint>Up to three.</FieldHint>
+    <FieldHint>Up to three skills.</FieldHint>
   </Field>
 );
 
 /**
- * Request observation (ux-brief §2.4). Only eligible observers are offered;
- * credit still needs their signature. Not optimistic about credit — it only
- * creates a request.
+ * Request observation on an existing logged interaction.
  */
 export const RequestObservationDialog = ({
   interactionId,
@@ -177,7 +175,7 @@ export const RequestObservationDialog = ({
       open={interactionId !== null}
       onOpenChange={(o) => !o && onClose()}
       title="Ask someone to observe"
-      description="Only someone who saw it, or reviews it with you, can sign. Credit comes when they do."
+      description="Only someone who saw it, or reviews it with you, can sign. Credit is posted when they sign."
     >
       {!data ? (
         <div className="grid gap-3" aria-busy="true">
@@ -209,7 +207,7 @@ export const RequestObservationDialog = ({
         >
           <ObserverPicker observers={available} value={observer} onChange={setObserverId} />
           <Field>
-            <Label>How they’ll see it</Label>
+            <Label>How they will see it</Label>
             <SegmentedControl
               type="single"
               value={mode}
@@ -224,7 +222,7 @@ export const RequestObservationDialog = ({
           </Field>
           <SkillPicker skills={catalog.data ?? []} chosen={chosenSkills} onToggle={toggleSkill} />
           <Field>
-            <Label htmlFor="request-note">Note to them · optional</Label>
+            <Label htmlFor="request-note">Note to them (optional)</Label>
             <Textarea
               id="request-note"
               rows={2}
@@ -233,8 +231,8 @@ export const RequestObservationDialog = ({
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-meta text-ink-3">Open for 14 days. You can withdraw any time.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <p className="text-sm text-ink-3">Open for 14 days. You can withdraw any time.</p>
             <div className="flex gap-2">
               <Button type="button" variant="ghost" onClick={onClose}>
                 Cancel
@@ -244,7 +242,7 @@ export const RequestObservationDialog = ({
                 variant="primary"
                 disabled={!observer || chosenSkills.length === 0 || request.isPending}
               >
-                {request.isPending ? 'Sending…' : 'Send request'}
+                {request.isPending ? 'Sending...' : 'Send request'}
               </Button>
             </div>
           </div>

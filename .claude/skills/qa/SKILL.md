@@ -6,7 +6,7 @@ description: QA a feature or user journey in the running app the way an expert t
 # QA a journey
 
 This is an inspection, not a unit test. Your job is to find what a real
-advisor, coach, leader or compliance reviewer would trip over, and to say
+advisor, coach, leader or admin would trip over, and to say
 plainly what you did and did not check.
 
 ## 0. Prepare (2 minutes)
@@ -34,30 +34,34 @@ plainly what you did and did not check.
    | Marcus  | Proposed engagement                              |
    | Grace   | Empty states                                     |
    | Rhea    | Tenant admin                                     |
-   | Nina    | Compliance reviewer                              |
 
 ## 1. Walk the journey
 
 This skill replaces brittle deterministic Playwright E2E scripts: inspect the
-live UI like a real advisor, coach, leader, or compliance reviewer.
+live UI like a real advisor, coach, leader, or admin.
 
 For each persona, sign in (featured persona picker at `/sign-in`, or
 `POST /api/auth/dev/sign-in` with `x-requested-with: fetch`) and walk the real
 flows:
 
 - **Core redesigned flows:**
-  - **Sign-in & orientation**: `/sign-in` clearly explains the 3-step loop and
-    highlights the 6 core roles; the `?` ("How it works") modal opens from any
-    screen.
-  - **Advisor flow (Maya / Grace)**: pick or edit 1–3 instant-active focus
-    skills on **My skills** (`/development`), trigger **Ask for feedback** from
-    the top bar or a skill card, verify local client-PII blocking and clean
-    request creation, and read coaching notes on Home & My skills.
-  - **Coach / Leader flow (Sam / Leo)**: open **Feedback requests** (`/inbox`),
-    **My team** (`/team`), or **People I coach** (`/coaching`), click **Give
+  - **Sign-in & orientation**: `/sign-in` groups the demo personas by role
+    (advisors, coaches, program) and lands each on Home (`/`).
+  - **Advisor flow (Maya / Grace)**: on **Plans** (`/plans`) confirm each
+    tier reads distinctly (Point-in-Time, Tactical, Strategic). Build a plan
+    in the guided builder (`/plans/new`), with and without a blueprint, and
+    check the tier rules refuse a bad shape. On a plan (`/plans/$planId`), tick
+    a task off and reopen it, record a KPI checkpoint, and **Ask for feedback**
+    on a task; verify local client-PII blocking and that credit only moves
+    when an observation is signed.
+  - **Coach / Leader flow (Sam / Leo)**: open **Feedback** (`/feedback`) and
+    **People & coaching** (`/coaching`), open a coachee's plan, click **Give
     feedback** (`/observations/new`), publish in one click, and verify the
-    inline receipt and updated progress/badges (POC default: 2 first-hand
-    observations; configurable per tenant).
+    inline receipt and updated progress, attribute readiness and badges (POC
+    default: 2 first-hand observations; configurable per tenant). Confirm a
+    held reflection on the coachee's plan is not shown to you.
+  - **Skills & attributes** (`/skills`, `/skills/$slug`, `/attributes/$slug`):
+    readiness and levels match the plan pages for the same person.
 - **Refusals.** Try what the rules forbid, both through the UI and directly
   against the API:
   - observing yourself;
@@ -77,7 +81,7 @@ flows:
 - **Visibility.** Sign in as someone outside the relationship and confirm they
   get 404 or no access. As a skip-level leader, confirm you see levels but not
   narratives.
-- **Audit.** As Rhea or Nina, open `/admin/audit`. Confirm each step you took
+- **Audit.** As Rhea, open **Program → Audit** (`/program?tab=audit`). Confirm each step you took
   left an event with the right actor, from and to states, and reason.
 
 ## 2. Look at it

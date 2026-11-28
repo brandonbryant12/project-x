@@ -21,7 +21,6 @@ export const OBSERVATION_STATUS: Record<ObservationStatus, Presentation> = {
   drafting: { label: 'In progress', tone: 'info' },
   returned: { label: 'Returned', tone: 'warning' },
   signed: { label: 'Signed', tone: 'success' },
-  under_review: { label: 'Under review', tone: 'warning' },
   declined: { label: 'Declined', tone: 'neutral' },
   withdrawn: { label: 'Withdrawn', tone: 'muted' },
   expired: { label: 'Closed', tone: 'muted' },
@@ -51,7 +50,7 @@ export const ENGAGEMENT_STATUS: Record<EngagementStatus, Presentation> = {
 export const EVIDENCE_STATUS: Record<EvidenceStatus, Presentation> = {
   screening: { label: 'Privacy check', tone: 'neutral' },
   held: { label: 'Held for privacy', tone: 'info' },
-  escalated: { label: 'With compliance', tone: 'warning' },
+  escalated: { label: 'With an admin', tone: 'warning' },
   available: { label: 'Shared', tone: 'success' },
 };
 

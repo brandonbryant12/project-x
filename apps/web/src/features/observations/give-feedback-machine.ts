@@ -9,6 +9,7 @@ import {
   type IsoDate,
   type Level,
   type ObservationMode,
+  type PlanId,
   type SkillId,
   type SkillIndicatorId,
 } from '@repo/domain';
@@ -26,6 +27,7 @@ export interface FeedbackRating {
 
 export interface GiveFeedbackContext {
   readonly target: ObserveTarget | null;
+  readonly planId: PlanId | null;
   readonly activityId: ActivityId | null;
   readonly title: string;
   readonly kind: InteractionKind;
@@ -42,6 +44,7 @@ export interface GiveFeedbackContext {
 
 export type GiveFeedbackEvent =
   | { readonly type: 'CHOOSE_PERSON'; readonly target: ObserveTarget }
+  | { readonly type: 'SET_PLAN'; readonly planId: PlanId | null }
   | { readonly type: 'SET_ACTIVITY'; readonly activityId: ActivityId | null }
   | { readonly type: 'SET_TITLE'; readonly title: string }
   | { readonly type: 'SET_KIND'; readonly kind: InteractionKind }
@@ -60,7 +63,14 @@ export type GiveFeedbackEvent =
   | { readonly type: 'FAILED'; readonly message: string }
   | { readonly type: 'RESET' };
 
-const defaultSkillsFor = (target: ObserveTarget | null): ReadonlyArray<SkillRef> => {
+const defaultSkillsFor = (
+  target: ObserveTarget | null,
+  activityId: ActivityId | null = null,
+): ReadonlyArray<SkillRef> => {
+  const act = activityId ? target?.activities.find((a) => a.id === activityId) : undefined;
+  if (act && act.targetSkills.length > 0) {
+    return act.targetSkills.slice(0, MAX_SKILLS_PER_OBSERVATION);
+  }
   const first = target?.focusSkills[0] ?? target?.activities[0]?.targetSkills[0];
   return first ? [first] : [];
 };
@@ -100,12 +110,26 @@ export const missingToPublish = (ctx: GiveFeedbackContext): string | null => {
 export const canSaveDraft = (ctx: GiveFeedbackContext): boolean =>
   ctx.target !== null && !isOutsideWindow(occurredOnOf(ctx)) && ctx.ratings.length > 0;
 
-const initialContext = (initialTarget: ObserveTarget | null): GiveFeedbackContext => {
-  const skills = defaultSkillsFor(initialTarget);
+export interface GiveFeedbackInitialOptions {
+  readonly planId?: PlanId | null;
+  readonly activityId?: ActivityId | null;
+}
+
+const initialContext = (
+  initialTarget: ObserveTarget | null,
+  options?: GiveFeedbackInitialOptions,
+): GiveFeedbackContext => {
+  const matchedActivity = options?.activityId
+    ? initialTarget?.activities.find((a) => a.id === options.activityId)
+    : undefined;
+  const activityId = matchedActivity?.id ?? null;
+  const planId = matchedActivity?.planId ?? options?.planId ?? null;
+  const skills = defaultSkillsFor(initialTarget, activityId);
   return {
     target: initialTarget,
-    activityId: null,
-    title: '',
+    planId,
+    activityId,
+    title: matchedActivity?.title ?? '',
     kind: 'client_meeting',
     when: 'today',
     earlier: daysAgoIso(2),
@@ -124,7 +148,10 @@ const initialContext = (initialTarget: ObserveTarget | null): GiveFeedbackContex
  * Makes double-submits, publishing while privacy-held, or losing text on error
  * structurally impossible. Pure and 100% unit-testable without React.
  */
-export const createGiveFeedbackMachine = (initialTarget: ObserveTarget | null = null) =>
+export const createGiveFeedbackMachine = (
+  initialTarget: ObserveTarget | null = null,
+  options?: GiveFeedbackInitialOptions,
+) =>
   setup({
     types: {
       context: {} as GiveFeedbackContext,
@@ -140,10 +167,32 @@ export const createGiveFeedbackMachine = (initialTarget: ObserveTarget | null = 
         const skills = defaultSkillsFor(event.target);
         return {
           target: event.target,
+          planId: null,
           activityId: null,
           skillRefs: skills,
           ratings: skills.map((s) => emptyRating(s.id)),
           error: null,
+        };
+      }),
+      setActivity: assign(({ context, event }) => {
+        if (event.type !== 'SET_ACTIVITY') return {};
+        if (!event.activityId) {
+          return { activityId: null };
+        }
+        const act = context.target?.activities.find((a) => a.id === event.activityId);
+        if (!act) return { activityId: event.activityId };
+        const actSkills =
+          act.targetSkills.length > 0
+            ? act.targetSkills.slice(0, MAX_SKILLS_PER_OBSERVATION)
+            : context.skillRefs;
+        return {
+          activityId: act.id,
+          planId: act.planId ?? context.planId,
+          title: context.title.trim() ? context.title : act.title,
+          skillRefs: actSkills,
+          ratings: actSkills.map(
+            (s) => context.ratings.find((r) => r.skillId === s.id) ?? emptyRating(s.id),
+          ),
         };
       }),
       toggleSkill: assign(({ context, event }) => {
@@ -180,14 +229,15 @@ export const createGiveFeedbackMachine = (initialTarget: ObserveTarget | null = 
   }).createMachine({
     id: 'giveFeedback',
     initial: 'editing',
-    context: initialContext(initialTarget),
+    context: initialContext(initialTarget, options),
     states: {
       editing: {
         on: {
           CHOOSE_PERSON: { actions: 'choosePerson' },
-          SET_ACTIVITY: {
-            actions: assign(({ event }) => ({ activityId: event.activityId })),
+          SET_PLAN: {
+            actions: assign(({ event }) => ({ planId: event.planId })),
           },
+          SET_ACTIVITY: { actions: 'setActivity' },
           SET_TITLE: { actions: assign(({ event }) => ({ title: event.title })) },
           SET_KIND: { actions: assign(({ event }) => ({ kind: event.kind })) },
           SET_WHEN: { actions: assign(({ event }) => ({ when: event.when })) },

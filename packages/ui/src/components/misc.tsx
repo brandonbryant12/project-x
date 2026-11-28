@@ -51,7 +51,7 @@ export const ScrollArea = ({
 export const Kbd = ({ className, ...props }: React.ComponentProps<'kbd'>) => (
   <kbd
     className={cn(
-      'inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-line bg-sunken px-1 font-mono text-[11px] text-ink-3',
+      'inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-line bg-sunken px-1.5 font-sans text-xs font-medium text-ink-3 tabular',
       className,
     )}
     {...props}
@@ -64,7 +64,7 @@ export const Toaster = (props: React.ComponentProps<typeof Sonner>) => (
     toastOptions={{
       classNames: {
         toast:
-          'group !rounded-card !border !border-line !bg-raised !text-ink !shadow-overlay !font-sans !text-ui',
+          'group !rounded-card !border !border-line !bg-raised !text-ink !shadow-overlay !font-sans !text-sm',
         description: '!text-ink-2',
         actionButton: '!bg-primary !text-primary-fg',
         cancelButton: '!bg-sunken !text-ink-2',

@@ -1,82 +1,146 @@
 /*
- * Quiet Ledger tokens (docs/product/ux-brief.md §4).
- * Raw values live on :root / .dark; Tailwind utilities map to them via @theme inline.
- * Never use raw colors in components — use these semantic utilities.
+ * Daylight Studio tokens (apps/web/DESIGN.md).
+ * Crisp gallery-light canvas, deep slate ink, confident Cobalt accent, and
+ * unmistakable 3-tier Development Plan color encoding (Amber, Cobalt, Emerald).
+ * Raw values live on :root / .dark; Tailwind utilities map via @theme inline.
+ * Never write raw hex, oklch(), or rgb() in components.
  */
 :root {
-  --canvas: oklch(0.985 0.004 85);
+  /* Surfaces: cool-neutral daylight, zero beige */
+  --canvas: oklch(0.976 0.004 255);
   --surface: oklch(1 0 0);
-  --sunken: oklch(0.965 0.006 85);
+  --sunken: oklch(0.952 0.007 255);
   --raised: oklch(1 0 0);
-  --line: oklch(0.915 0.008 85);
-  --line-strong: oklch(0.85 0.01 85);
-  --ink: oklch(0.24 0.012 60);
-  --ink-2: oklch(0.45 0.012 60);
-  --ink-3: oklch(0.52 0.01 60);
-  --primary: oklch(0.42 0.07 175);
-  --primary-hover: oklch(0.37 0.07 175);
-  --primary-fg: oklch(0.985 0.004 85);
-  --primary-soft: oklch(0.95 0.025 175);
-  --primary-ink: oklch(0.38 0.07 175);
-  --brass: oklch(0.74 0.12 80);
-  --brass-soft: oklch(0.96 0.035 85);
-  --brass-ink: oklch(0.48 0.09 70);
-  --success: oklch(0.55 0.11 155);
-  --success-soft: oklch(0.96 0.03 155);
-  --success-ink: oklch(0.42 0.1 155);
-  --warning: oklch(0.68 0.14 55);
-  --warning-soft: oklch(0.96 0.03 60);
-  --warning-ink: oklch(0.45 0.11 55);
-  --danger: oklch(0.55 0.17 27);
-  --danger-soft: oklch(0.96 0.03 27);
-  --danger-ink: oklch(0.45 0.15 27);
-  --info: oklch(0.55 0.1 245);
-  --info-soft: oklch(0.96 0.03 245);
-  --info-ink: oklch(0.42 0.1 245);
-  --shadow-sm: 0 1px 2px oklch(0.2 0.01 60 / 0.05);
-  --shadow-card: 0 1px 2px oklch(0.2 0.01 60 / 0.04), 0 4px 12px -4px oklch(0.2 0.01 60 / 0.04);
+
+  /* Structural hairlines */
+  --line: oklch(0.905 0.009 255);
+  --line-strong: oklch(0.835 0.014 255);
+
+  /* Ink hierarchy (all >= 4.6:1 WCAG AA on surface & canvas) */
+  --ink: oklch(0.205 0.024 260);
+  --ink-2: oklch(0.405 0.02 258);
+  --ink-3: oklch(0.515 0.016 258);
+
+  /* Primary brand accent: Confident Cobalt */
+  --primary: oklch(0.52 0.215 262);
+  --primary-hover: oklch(0.46 0.21 262);
+  --primary-fg: oklch(0.99 0.002 255);
+  --primary-soft: oklch(0.952 0.028 260);
+  --primary-ink: oklch(0.43 0.19 262);
+
+  /* 3 Development Plan Tiers */
+  /* Point-in-Time (1-3 weeks): Warm Amber Sprint */
+  --tier-pit: oklch(0.65 0.165 62);
+  --tier-pit-soft: oklch(0.965 0.032 72);
+  --tier-pit-ink: oklch(0.47 0.135 55);
+
+  /* Tactical (4-6 weeks): Deep Cobalt Precision */
+  --tier-tactical: oklch(0.52 0.215 262);
+  --tier-tactical-soft: oklch(0.952 0.028 260);
+  --tier-tactical-ink: oklch(0.43 0.19 262);
+
+  /* Strategic (3+ months): Rich Emerald Mastery */
+  --tier-strategic: oklch(0.53 0.145 162);
+  --tier-strategic-soft: oklch(0.958 0.03 162);
+  --tier-strategic-ink: oklch(0.4 0.12 162);
+
+  /* Semantic statuses */
+  --success: oklch(0.55 0.145 158);
+  --success-soft: oklch(0.958 0.03 158);
+  --success-ink: oklch(0.4 0.12 158);
+
+  --warning: oklch(0.67 0.155 64);
+  --warning-soft: oklch(0.965 0.032 72);
+  --warning-ink: oklch(0.47 0.135 55);
+
+  --danger: oklch(0.56 0.195 25);
+  --danger-soft: oklch(0.962 0.028 25);
+  --danger-ink: oklch(0.45 0.17 25);
+
+  --info: oklch(0.54 0.15 245);
+  --info-soft: oklch(0.955 0.026 245);
+  --info-ink: oklch(0.42 0.135 245);
+
+  /* Earned recognition gold (BadgeSeal & milestone unlock receipts only) */
+  --medal: oklch(0.69 0.155 78);
+  --medal-soft: oklch(0.97 0.03 82);
+  --medal-ink: oklch(0.48 0.125 68);
+
+  /* Transitional aliases so existing web views stay styled cleanly */
+  --brass: var(--medal);
+  --brass-soft: var(--medal-soft);
+  --brass-ink: var(--medal-ink);
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px oklch(0.2 0.02 260 / 0.05);
+  --shadow-card: 0 1px 2px oklch(0.2 0.02 260 / 0.04), 0 4px 14px -4px oklch(0.2 0.02 260 / 0.05);
   --shadow-card-hover:
-    0 2px 6px oklch(0.2 0.01 60 / 0.06), 0 10px 24px -8px oklch(0.2 0.01 60 / 0.08);
-  --shadow-overlay: 0 8px 24px -6px oklch(0.2 0.01 60 / 0.12), 0 2px 6px oklch(0.2 0.01 60 / 0.06);
-  --folio-dot: oklch(0.24 0.012 60 / 0.065);
+    0 2px 6px oklch(0.2 0.02 260 / 0.06), 0 12px 28px -8px oklch(0.2 0.02 260 / 0.1);
+  --shadow-overlay:
+    0 12px 32px -8px oklch(0.15 0.02 260 / 0.16), 0 2px 8px oklch(0.15 0.02 260 / 0.06);
   color-scheme: light;
 }
 
 .dark {
-  --canvas: oklch(0.17 0.008 70);
-  --surface: oklch(0.21 0.008 70);
-  --sunken: oklch(0.145 0.008 70);
-  --raised: oklch(0.245 0.009 70);
-  --line: oklch(0.3 0.01 70);
-  --line-strong: oklch(0.38 0.01 70);
-  --ink: oklch(0.94 0.008 85);
-  --ink-2: oklch(0.76 0.01 85);
-  --ink-3: oklch(0.64 0.01 85);
-  --primary: oklch(0.74 0.09 175);
-  --primary-hover: oklch(0.79 0.09 175);
-  --primary-fg: oklch(0.18 0.02 175);
-  --primary-soft: oklch(0.28 0.04 175);
-  --primary-ink: oklch(0.82 0.08 175);
-  --brass: oklch(0.8 0.11 82);
-  --brass-soft: oklch(0.27 0.04 80);
-  --brass-ink: oklch(0.84 0.1 82);
-  --success: oklch(0.72 0.12 155);
-  --success-soft: oklch(0.27 0.04 155);
-  --success-ink: oklch(0.82 0.1 155);
-  --warning: oklch(0.78 0.12 60);
-  --warning-soft: oklch(0.27 0.04 60);
-  --warning-ink: oklch(0.84 0.1 60);
-  --danger: oklch(0.7 0.15 27);
-  --danger-soft: oklch(0.27 0.04 27);
-  --danger-ink: oklch(0.82 0.1 27);
-  --info: oklch(0.72 0.1 245);
-  --info-soft: oklch(0.27 0.04 245);
-  --info-ink: oklch(0.82 0.08 245);
+  /* Deep Navy-Obsidian (clean architectural contrast, zero neon glow) */
+  --canvas: oklch(0.145 0.018 260);
+  --surface: oklch(0.19 0.02 260);
+  --sunken: oklch(0.12 0.016 260);
+  --raised: oklch(0.235 0.022 260);
+
+  --line: oklch(0.285 0.022 260);
+  --line-strong: oklch(0.37 0.025 260);
+
+  --ink: oklch(0.955 0.008 255);
+  --ink-2: oklch(0.78 0.014 255);
+  --ink-3: oklch(0.65 0.016 255);
+
+  --primary: oklch(0.67 0.175 260);
+  --primary-hover: oklch(0.73 0.17 260);
+  --primary-fg: oklch(0.14 0.02 260);
+  --primary-soft: oklch(0.26 0.055 260);
+  --primary-ink: oklch(0.8 0.14 258);
+
+  --tier-pit: oklch(0.77 0.145 68);
+  --tier-pit-soft: oklch(0.26 0.045 62);
+  --tier-pit-ink: oklch(0.86 0.12 72);
+
+  --tier-tactical: oklch(0.67 0.175 260);
+  --tier-tactical-soft: oklch(0.26 0.055 260);
+  --tier-tactical-ink: oklch(0.8 0.14 258);
+
+  --tier-strategic: oklch(0.72 0.14 162);
+  --tier-strategic-soft: oklch(0.25 0.048 162);
+  --tier-strategic-ink: oklch(0.84 0.115 162);
+
+  --success: oklch(0.72 0.14 158);
+  --success-soft: oklch(0.25 0.048 158);
+  --success-ink: oklch(0.84 0.115 158);
+
+  --warning: oklch(0.77 0.145 68);
+  --warning-soft: oklch(0.26 0.045 62);
+  --warning-ink: oklch(0.86 0.12 72);
+
+  --danger: oklch(0.7 0.175 25);
+  --danger-soft: oklch(0.26 0.055 25);
+  --danger-ink: oklch(0.85 0.13 25);
+
+  --info: oklch(0.72 0.135 245);
+  --info-soft: oklch(0.25 0.045 245);
+  --info-ink: oklch(0.83 0.11 245);
+
+  --medal: oklch(0.8 0.13 82);
+  --medal-soft: oklch(0.26 0.045 78);
+  --medal-ink: oklch(0.88 0.11 84);
+
+  --brass: var(--medal);
+  --brass-soft: var(--medal-soft);
+  --brass-ink: var(--medal-ink);
+
   --shadow-sm: none;
-  --shadow-card: inset 0 1px 0 oklch(1 0 0 / 0.03);
-  --shadow-card-hover: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 8px 20px -8px oklch(0 0 0 / 0.45);
-  --shadow-overlay: 0 0 0 1px var(--line);
-  --folio-dot: oklch(0.94 0.008 85 / 0.06);
+  --shadow-card: inset 0 1px 0 oklch(1 0 0 / 0.04);
+  --shadow-card-hover: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 10px 26px -8px oklch(0 0 0 / 0.5);
+  --shadow-overlay: 0 0 0 1px var(--line), 0 16px 36px -8px oklch(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
@@ -95,9 +159,24 @@
   --color-primary-fg: var(--primary-fg);
   --color-primary-soft: var(--primary-soft);
   --color-primary-ink: var(--primary-ink);
+
+  --color-tier-pit: var(--tier-pit);
+  --color-tier-pit-soft: var(--tier-pit-soft);
+  --color-tier-pit-ink: var(--tier-pit-ink);
+  --color-tier-tactical: var(--tier-tactical);
+  --color-tier-tactical-soft: var(--tier-tactical-soft);
+  --color-tier-tactical-ink: var(--tier-tactical-ink);
+  --color-tier-strategic: var(--tier-strategic);
+  --color-tier-strategic-soft: var(--tier-strategic-soft);
+  --color-tier-strategic-ink: var(--tier-strategic-ink);
+
+  --color-medal: var(--medal);
+  --color-medal-soft: var(--medal-soft);
+  --color-medal-ink: var(--medal-ink);
   --color-brass: var(--brass);
   --color-brass-soft: var(--brass-soft);
   --color-brass-ink: var(--brass-ink);
+
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-ink: var(--success-ink);
@@ -111,50 +190,71 @@
   --color-info-soft: var(--info-soft);
   --color-info-ink: var(--info-ink);
 
+  /* Strict 2-font system: Plus Jakarta Sans (display) + Geist Variable (body/UI) */
+  --font-display:
+    'Plus Jakarta Sans Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Newsreader Variable', ui-serif, Georgia, serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  /* Legacy aliases mapped to the 2-font system so zero serif/mono leaks in */
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-sans);
 
+  /* Exempt page H1 display scale */
   --text-display: 2rem;
-  --text-display--line-height: 2.5rem;
-  --text-display--letter-spacing: -0.01em;
-  --text-h1: 1.5rem;
-  --text-h1--line-height: 2rem;
-  --text-h2: 1.125rem;
-  --text-h2--line-height: 1.625rem;
-  --text-body: 0.9375rem;
-  --text-body--line-height: 1.375rem;
-  --text-narrative: 1.0625rem;
-  --text-narrative--line-height: 1.6875rem;
-  --text-ui: 0.8125rem;
-  --text-ui--line-height: 1.125rem;
-  --text-meta: 0.75rem;
-  --text-meta--line-height: 1rem;
-  --text-meta--letter-spacing: 0.02em;
+  --text-display--line-height: 2.375rem;
+  --text-display--letter-spacing: -0.03em;
 
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-dialog: 14px;
+  /* Strict 3-size body scale: 18px / 15px / 13px (zero <13px above fold) */
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--letter-spacing: -0.015em;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.4375rem;
+
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.1875rem;
+
+  /* Table-only compact step (below the fold in dense governance tables) */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+
+  /* Clean aliases for transitional components */
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 1.875rem;
+  --text-h1--letter-spacing: -0.025em;
+  --text-h2: 1.125rem;
+  --text-h2--line-height: 1.5rem;
+  --text-h2--letter-spacing: -0.015em;
+  --text-narrative: 0.9375rem;
+  --text-narrative--line-height: 1.5rem;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.375rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.1875rem;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
 
   --shadow-sm: var(--shadow-sm);
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
   --shadow-overlay: var(--shadow-overlay);
 
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-settle: cubic-bezier(0.34, 1.3, 0.64, 1);
 
-  --animate-seal-settle: seal-settle 480ms var(--ease-settle) both;
-  --animate-fade-up: fade-up 240ms var(--ease-standard) both;
+  --animate-seal-settle: seal-settle 440ms var(--ease-settle) both;
+  --animate-fade-up: fade-up 200ms var(--ease-standard) both;
   --animate-page-enter: page-enter 180ms var(--ease-standard) both;
-  --animate-check-pop: check-pop 200ms var(--ease-settle) both;
+  --animate-check-pop: check-pop 180ms var(--ease-settle) both;
   --animate-voice-bar: voice-bar 900ms ease-in-out infinite;
 
   @keyframes seal-settle {
     from {
       opacity: 0;
-      transform: scale(0.82) rotate(-8deg);
+      transform: scale(0.84) rotate(-6deg);
     }
     to {
       opacity: 1;
@@ -202,16 +302,16 @@
   }
 }
 
-/* Domain-tinted avatars and seals: one hue variable, tone-mapped per theme. */
+/* Domain-tinted avatars and earned seals: one hue variable, tone-mapped per theme. */
 .cc-hue {
-  --hue-solid: oklch(0.5 0.065 var(--hue));
-  --hue-tint: oklch(0.935 0.03 var(--hue));
-  --hue-ink: oklch(0.4 0.06 var(--hue));
-  --hue-on-solid: oklch(0.98 0.01 var(--hue));
+  --hue-solid: oklch(0.5 0.11 var(--hue));
+  --hue-tint: oklch(0.945 0.032 var(--hue));
+  --hue-ink: oklch(0.38 0.095 var(--hue));
+  --hue-on-solid: oklch(0.985 0.006 var(--hue));
 }
 .dark .cc-hue {
-  --hue-solid: oklch(0.68 0.07 var(--hue));
-  --hue-tint: oklch(0.3 0.035 var(--hue));
-  --hue-ink: oklch(0.86 0.05 var(--hue));
-  --hue-on-solid: oklch(0.2 0.02 var(--hue));
+  --hue-solid: oklch(0.69 0.115 var(--hue));
+  --hue-tint: oklch(0.28 0.045 var(--hue));
+  --hue-ink: oklch(0.86 0.075 var(--hue));
+  --hue-on-solid: oklch(0.16 0.02 var(--hue));
 }

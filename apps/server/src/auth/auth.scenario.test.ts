@@ -175,11 +175,11 @@ layer(AuthLayer, { timeout: 60_000 })('sign-in, sessions and sign-out', (it) => 
   it.effect('app roles become grants, and a withdrawn role is withdrawn at the next sign-in', () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(SCENARIO_NOW);
-      const first = yield* signIn({ ...maya, roles: ['Coach', 'ComplianceReviewer', 'Unknown'] });
+      const first = yield* signIn({ ...maya, roles: ['Coach', 'ProgramOwner', 'Unknown'] });
       assert.strictEqual(first.status, 302);
       const before = yield* me(first.session);
       assert.strictEqual(before.status, 200);
-      assert.sameMembers(before.grants, ['coach', 'compliance_reviewer']);
+      assert.sameMembers(before.grants, ['coach', 'program_owner']);
 
       const second = yield* signIn({ ...maya, roles: ['Coach'] });
       const after = yield* me(second.session);

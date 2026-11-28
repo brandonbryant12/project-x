@@ -12,12 +12,19 @@ import {
 } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { CompassIcon, MessageSquarePlusIcon, SendIcon, SproutIcon, UserIcon } from 'lucide-react';
+import {
+  CompassIcon,
+  LayersIcon,
+  MessageSquarePlusIcon,
+  PlusIcon,
+  SendIcon,
+  UserIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { queryOptions } from '@/lib/api.ts';
 import { useLogDialog } from './log-dialog-context.tsx';
 
-/** ⌘K: quick search across people, skills, and core coaching actions. */
+/** ⌘K: quick search across people, skills, plans, and core coaching actions. */
 export const CommandPalette = ({
   open,
   onOpenChange,
@@ -48,12 +55,15 @@ export const CommandPalette = ({
           <CommandInput
             value={q}
             onValueChange={setQ}
-            placeholder="Search people, skills, or actions..."
+            placeholder="Search people, skills, plans, or actions..."
           />
           <CommandList>
             <CommandEmpty>Nothing matches “{q}”.</CommandEmpty>
             {q === '' ? (
               <CommandGroup heading="Quick actions">
+                <CommandItem onSelect={() => go(() => void navigate({ to: '/plans/new' as '/' }))}>
+                  <PlusIcon /> New development plan
+                </CommandItem>
                 <CommandItem onSelect={() => go(() => log.show())}>
                   <SendIcon /> Ask for feedback
                 </CommandItem>
@@ -64,9 +74,6 @@ export const CommandPalette = ({
                     <MessageSquarePlusIcon /> Give feedback
                   </CommandItem>
                 ) : null}
-                <CommandItem onSelect={() => go(() => void navigate({ to: '/development' }))}>
-                  <SproutIcon /> My skills
-                </CommandItem>
               </CommandGroup>
             ) : null}
             {(people.data ?? []).slice(0, 6).map((card) => (
@@ -78,7 +85,7 @@ export const CommandPalette = ({
                 >
                   <PersonAvatar person={card.person} size="xs" /> View {card.person.displayName}
                   {card.relation ? (
-                    <span className="ml-auto text-meta text-ink-3">{card.relation}</span>
+                    <span className="ml-auto text-sm text-ink-3">{card.relation}</span>
                   ) : null}
                 </CommandItem>
                 {canObserve && card.relation ? (
@@ -111,8 +118,7 @@ export const CommandPalette = ({
                         go(
                           () =>
                             void navigate({
-                              to: '/catalog/skills/$slug',
-                              params: { slug: s.slug },
+                              to: `/skills/${s.slug}` as '/',
                             }),
                         )
                       }
@@ -124,11 +130,14 @@ export const CommandPalette = ({
             ) : null}
             {q === '' ? (
               <CommandGroup heading="Go to">
-                <CommandItem onSelect={() => go(() => void navigate({ to: '/people' }))}>
-                  <UserIcon /> People directory
+                <CommandItem onSelect={() => go(() => void navigate({ to: '/plans' as '/' }))}>
+                  <LayersIcon /> Development plans
                 </CommandItem>
-                <CommandItem onSelect={() => go(() => void navigate({ to: '/catalog/skills' }))}>
-                  <CompassIcon /> Skill catalog
+                <CommandItem onSelect={() => go(() => void navigate({ to: '/skills' as '/' }))}>
+                  <CompassIcon /> Skills & attributes
+                </CommandItem>
+                <CommandItem onSelect={() => go(() => void navigate({ to: '/people' }))}>
+                  <UserIcon /> Directory
                 </CommandItem>
               </CommandGroup>
             ) : null}

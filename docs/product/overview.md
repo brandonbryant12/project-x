@@ -43,9 +43,8 @@ flowchart TB
   their own. These are relationships, not job titles.
 - **Coaching is a mesh, not a hierarchy.** Any coach can coach anyone, and
   coaching carries no reporting authority.
-- **Supporting roles:** _tenant admins_ release privacy holds and see the
-  audit trail; _compliance reviewers_ resolve escalations and decide contested
-  observations; _program owners_ see adoption in aggregate, never per person.
+- **Supporting roles:** _tenant admins_ release privacy holds, resolve
+  escalations, void observations and see the audit trail; _program owners_ see adoption in aggregate, never per person.
   The skill catalog is seeded.
 
 ## The core loop
@@ -107,9 +106,8 @@ Other journeys:
    and nothing waits forever: requests expire.
 8. **AI may hold or advise, never clear.** Humans decide, and their decisions
    are recorded.
-9. **Compliance by design.** No client names or account details, only opaque
-   client references. Everything is audited and explainable; retention is
-   explicit.
+9. **Privacy by design.** No client names or account details, only opaque
+   client references. Everything is audited and explainable.
 10. **Private where it should be.** The catalog and earned badges are visible
     tenant-wide. Progress is visible to the person, their coaches and their
     leader chain. Narratives are narrower: the person, the observer, their

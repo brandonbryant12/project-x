@@ -16,10 +16,11 @@ import { and, desc, eq, gte, ilike, inArray, or } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { today } from '../../platform/time.ts';
 import { loadPlanSkills } from '../shared/catalog-reads.ts';
+import { buildPlanCardSummaries } from '../shared/plan-cards.ts';
 import { relationLabel } from '../shared/directory.ts';
 import { loadPeople, personFrom, toPersonSummary } from '../shared/people.ts';
-import { currentPlanOf } from '../shared/plans.ts';
-import { netCreditsBySkill, progressFor } from '../shared/recognition.ts';
+import { activePlansOf } from '../shared/plans.ts';
+import { attributeProgressFor, netCreditsBySkill, progressFor } from '../shared/recognition.ts';
 import { loadRelationshipFacts } from '../shared/relationships.ts';
 import { loadSkills, toSkillRef } from '../shared/skills.ts';
 
@@ -138,11 +139,19 @@ export const buildProfile = Effect.fn('people.profile')(function* (id: PersonId)
         .where(eq(schema.businessFunction.id, person.businessFunctionId))
     : [];
   const visible = access !== 'none';
-  const plan = visible ? yield* currentPlanOf(actor.tenantId, person.id) : undefined;
-  const focus = plan
-    ? ((yield* loadPlanSkills(actor.tenantId, [plan.id])).get(plan.id) ?? []).map((f) => f.skillId)
-    : [];
+  const plans = visible ? yield* activePlansOf(actor.tenantId, person.id) : [];
+  const activePlans = visible ? yield* buildPlanCardSummaries(actor, plans) : [];
+  const focusMap = plans.length
+    ? yield* loadPlanSkills(
+        actor.tenantId,
+        plans.map((p) => p.id),
+      )
+    : new Map();
+  const focus = [...focusMap.values()].flat().map((f) => f.skillId);
   const credited = visible ? [...(yield* netCreditsBySkill(actor.tenantId, person.id)).keys()] : [];
+  const attributes = yield* attributeProgressFor(actor.tenantId, person.id, {
+    includePrivateCredits: visible,
+  });
   const relation = relationLabel(facts, actor.personId, person.id, on);
   const openEngagement = yield* db
     .select({ id: schema.engagement.id })
@@ -185,7 +194,9 @@ export const buildProfile = Effect.fn('people.profile')(function* (id: PersonId)
           ]
         : [];
     }),
+    attributes,
     developmentVisible: visible,
+    activePlans,
     progress: visible
       ? yield* progressFor(actor.tenantId, person.id, [
           ...new Set([...focus, ...credited]),

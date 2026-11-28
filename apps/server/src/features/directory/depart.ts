@@ -60,8 +60,7 @@ export interface Departure {
 }
 
 /**
- * Deprovisions a leaver inside the caller's transaction (runbook
- * docs/runbooks/deprovisioning.md, now audited): marks them departed, ends
+ * Deprovisions a leaver inside the caller's transaction (audited): marks them departed, ends
  * their sessions, dated edges and engagements, releases anyone waiting on them,
  * and records reports left without a manager as exceptions. Signed history,
  * credit, badges and audit rows are never touched (ADR 0007).

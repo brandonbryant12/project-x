@@ -52,7 +52,7 @@ layer(ScenarioLayer, { timeout: 60_000 })('backdating bounds', (it) => {
       yield* atScenarioTime;
       const api = yield* client;
       const mayaId: PersonId = yield* signInAs('Maya Chen');
-      const skillId = (yield* api.development.mine()).plan?.focusSkills[0]?.skill.id;
+      const skillId = (yield* api.development.mine()).activePlans[0]?.primarySkill?.id;
       assert.isDefined(skillId);
       // Sam coaches Maya, so only the date can make this refusal happen.
       yield* signInAs('Sam Rivera');

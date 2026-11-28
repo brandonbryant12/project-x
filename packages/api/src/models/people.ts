@@ -1,6 +1,7 @@
 import { BadgeAwardId, GrantRole, IsoDate, ObservationId, ObservationMode } from '@repo/domain';
 import { Schema } from 'effect';
-import { Instant, PersonSummary, ProgressView, SkillRef } from './common.ts';
+import { AttributeProgressView, Instant, PersonSummary, ProgressView, SkillRef } from './common.ts';
+import { PlanCardSummary } from './development.ts';
 
 export const BadgeView = Schema.Struct({
   id: BadgeAwardId,
@@ -28,8 +29,10 @@ export const ProfileView = Schema.Struct({
   location: Schema.NullOr(Schema.String),
   relations: Schema.Array(Schema.String),
   badges: Schema.Array(BadgeView),
+  attributes: Schema.Array(AttributeProgressView),
   /** Viewer is self, an active coach or in the leader chain. */
   developmentVisible: Schema.Boolean,
+  activePlans: Schema.Array(PlanCardSummary),
   progress: Schema.Array(ProgressView),
   canObserve: Schema.Boolean,
   canProposeEngagement: Schema.Boolean,

@@ -8,24 +8,22 @@ import {
   type EngagementStatus,
   type IsoDate,
   type PersonId,
-  type PlanStatus,
   type RelationshipFacts,
 } from '@repo/domain';
 import { Db, schema } from '@repo/db';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { addDaysIso, today } from '../../platform/time.ts';
-import { loadPlanSkills } from '../shared/catalog-reads.ts';
+import { buildPlanCardSummaries } from '../shared/plan-cards.ts';
 import { loadPeople, personFrom } from '../shared/people.ts';
+import { activePlansForMany, planAgreers } from '../shared/plans.ts';
 import { loadRelationshipFacts } from '../shared/relationships.ts';
-import { loadSkills, refsFor, toSkillRef } from '../shared/skills.ts';
-import { planAgreers } from '../shared/plans.ts';
 
 const RECENT_DAYS = 42;
 
 /**
- * Coverage rows for people the viewer supports. Coverage and momentum only —
- * never totals, ranks or sortable progress (docs/product/ux-brief.md § My Team).
+ * Coverage rows for people the viewer supports across all active plan tiers.
+ * Coverage and momentum only — never totals, ranks or sortable progress.
  */
 export const supportRows = Effect.fn('support.rows')(function* (
   actor: Actor,
@@ -35,16 +33,8 @@ export const supportRows = Effect.fn('support.rows')(function* (
 ) {
   if (personIds.length === 0) return [] as Array<SupportRow>;
   const db = yield* Db;
-  const [plans, waiting, credits] = yield* Effect.all([
-    db
-      .select()
-      .from(schema.plan)
-      .where(
-        and(
-          inArray(schema.plan.ownerId, [...personIds]),
-          inArray(schema.plan.status, ['draft', 'proposed', 'active', 'paused']),
-        ),
-      ),
+  const [plansByOwner, waiting, credits] = yield* Effect.all([
+    activePlansForMany(actor.tenantId, personIds),
     db
       .select({ subjectId: schema.observation.subjectId })
       .from(schema.observation)
@@ -61,54 +51,51 @@ export const supportRows = Effect.fn('support.rows')(function* (
       .where(inArray(schema.creditEntry.personId, [...personIds]))
       .orderBy(desc(schema.creditEntry.demonstratedOn)),
   ]);
-  const focus = yield* loadPlanSkills(
-    actor.tenantId,
-    plans.map((p) => p.id),
-  );
-  const skills = yield* loadSkills(
-    actor.tenantId,
-    [...focus.values()].flat().map((f) => f.skillId),
-  );
-  const people = yield* loadPeople(actor.tenantId, [
-    ...personIds,
-    ...credits.map((c) => c.observerId),
+
+  const allPlans = [...plansByOwner.values()].flat();
+  const [planCards, people] = yield* Effect.all([
+    buildPlanCardSummaries(actor, allPlans),
+    loadPeople(actor.tenantId, [...personIds, ...credits.map((c) => c.observerId)]),
   ]);
+  const cardById = new Map(planCards.map((c) => [c.id, c]));
   const recentFrom = addDaysIso(on, -RECENT_DAYS);
+
   return personIds
     .map((personId): SupportRow => {
-      const plan = plans.find((p) => p.ownerId === personId);
-      const planSkills = plan ? (focus.get(plan.id) ?? []) : [];
+      const ownerPlans = plansByOwner.get(personId) ?? [];
+      const cards = ownerPlans.flatMap((p) => {
+        const card = cardById.get(p.id);
+        return card ? [card] : [];
+      });
       const theirs = credits.filter((c) => c.personId === personId);
-      const agreeWaiting =
-        plan?.status === 'proposed' && planAgreers(facts, personId, on).includes(actor.personId)
-          ? 1
-          : 0;
+      const canAgreeForPerson = planAgreers(facts, personId, on).includes(actor.personId);
+      const agreeWaiting = canAgreeForPerson
+        ? ownerPlans.filter((p) => p.status === 'proposed').length
+        : 0;
+
+      // Deduplicate focus skills across all active plans for coverage dots.
+      const seenSkills = new Set<string>();
+      const uniqueSkills = cards.flatMap((c) =>
+        c.skills.flatMap((s) => {
+          if (seenSkills.has(s.skill.id)) return [];
+          seenSkills.add(s.skill.id);
+          return [s.skill];
+        }),
+      );
+
       return {
         person: personFrom(people, personId),
-        plan: plan
-          ? {
-              id: plan.id,
-              status: plan.status as PlanStatus,
-              focusSkills: refsFor(
-                skills,
-                planSkills.map((f) => f.skillId),
-              ),
-            }
-          : null,
+        activePlans: cards,
         waitingOnYou: waiting.filter((w) => w.subjectId === personId).length + agreeWaiting,
         lastObservedOn: theirs[0]?.demonstratedOn ?? null,
-        coverage: planSkills.flatMap((f) => {
-          const skill = skills.get(f.skillId);
-          if (!skill) return [];
-          const last = theirs.find((c) => c.skillId === f.skillId);
-          return [
-            {
-              skill: toSkillRef(skill),
-              observedRecently: last !== undefined && last.demonstratedOn >= recentFrom,
-              lastObservedOn: last?.demonstratedOn ?? null,
-              lastObserver: last ? personFrom(people, last.observerId).displayName : null,
-            },
-          ];
+        coverage: uniqueSkills.map((skill) => {
+          const last = theirs.find((c) => c.skillId === skill.id);
+          return {
+            skill,
+            observedRecently: last !== undefined && last.demonstratedOn >= recentFrom,
+            lastObservedOn: last?.demonstratedOn ?? null,
+            lastObserver: last ? personFrom(people, last.observerId).displayName : null,
+          };
         }),
       };
     })

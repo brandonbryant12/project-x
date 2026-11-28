@@ -28,6 +28,8 @@ const PARAM_SOURCES: Readonly<Record<string, { table: PgTable; column: string }>
   interactions: { table: schema.interaction, column: 'id' },
   badges: { table: schema.badgeAward, column: 'id' },
   skills: { table: schema.skill, column: 'slug' },
+  attributes: { table: schema.attribute, column: 'slug' },
+  plans: { table: schema.plan, column: 'id' },
 };
 const SAMPLES_PER_PARAM = 4;
 

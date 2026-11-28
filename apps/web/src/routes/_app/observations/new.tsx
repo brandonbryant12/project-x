@@ -9,15 +9,26 @@ const inbox = queryOptions('observations', 'inbox', undefined);
 
 const Observe = () => {
   const search = Route.useSearch();
-  // The inbox only re-orders people and points at open requests; never block on it.
   const open = useQuery(inbox);
   return (
-    <ObserveNew targets={useSuspenseQuery(targets).data} inbox={open.data} preselect={search.for} />
+    <ObserveNew
+      targets={useSuspenseQuery(targets).data}
+      inbox={open.data}
+      preselect={search.for}
+      initialPlanId={search.planId}
+      initialActivityId={search.activityId}
+    />
   );
 };
 
 export const Route = createFileRoute('/_app/observations/new')({
-  validateSearch: Schema.toStandardSchemaV1(Schema.Struct({ for: Schema.optional(Schema.String) })),
+  validateSearch: Schema.toStandardSchemaV1(
+    Schema.Struct({
+      for: Schema.optional(Schema.String),
+      planId: Schema.optional(Schema.String),
+      activityId: Schema.optional(Schema.String),
+    }),
+  ),
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(inbox);
     return context.queryClient.ensureQueryData(targets);

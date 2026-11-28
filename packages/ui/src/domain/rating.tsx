@@ -12,9 +12,7 @@ export const LEVEL_LABELS = [
 
 /**
  * Four-level picker with radio-group semantics (roving tabindex via Radix).
- * When the skill's level descriptors are passed they sit inside each option,
- * so the observer calibrates against the ladder without opening anything.
- * `row` is four columns (desktop); `list` stacks the ladder (phones).
+ * `row` is four columns (desktop); `list` stacks cleanly (phones).
  */
 export const LevelPicker = ({
   value,
@@ -48,20 +46,20 @@ export const LevelPicker = ({
           key={label}
           value={String(i + 1)}
           className={cn(
-            'group grid cursor-pointer content-start rounded-[5px] px-2.5 text-left transition-[background-color,box-shadow,transform] duration-150 ease-standard hover:bg-surface/75 active:scale-[0.99] data-[state=checked]:bg-surface data-[state=checked]:shadow-sm data-[state=checked]:ring-1 data-[state=checked]:ring-primary/45',
+            'group grid cursor-pointer content-start rounded-[6px] px-3 text-left transition-[background-color,box-shadow,transform] duration-160 ease-standard hover:bg-surface/80 active:scale-[0.99] data-[state=checked]:bg-surface data-[state=checked]:shadow-sm data-[state=checked]:ring-1 data-[state=checked]:ring-primary/45',
             layout === 'row'
-              ? 'gap-0.5 py-2'
-              : 'min-h-11 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-1.5 py-2.5',
+              ? 'gap-0.5 py-2.5'
+              : 'min-h-11 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 py-2.5',
           )}
         >
-          <span className="font-mono text-meta leading-tight text-ink-3 tabular transition-colors group-data-[state=checked]:font-semibold group-data-[state=checked]:text-primary-ink">
+          <span className="text-sm leading-tight font-medium text-ink-3 tabular transition-colors group-data-[state=checked]:font-semibold group-data-[state=checked]:text-primary-ink">
             {i + 1}
           </span>
-          <span className="text-ui leading-tight font-medium text-ink">{label}</span>
+          <span className="text-body leading-snug font-medium text-ink">{label}</span>
           {description ? (
             <span
               className={cn(
-                'mt-1 text-meta text-ink-3 group-data-[state=checked]:text-ink-2',
+                'mt-1 text-sm text-ink-3 group-data-[state=checked]:text-ink-2',
                 layout === 'list' && 'col-start-2 mt-0.5',
               )}
             >
@@ -92,8 +90,8 @@ export const IndicatorRow = ({
   <label
     htmlFor={id}
     className={cn(
-      'flex min-h-11 cursor-pointer items-start gap-3 rounded-control px-2.5 py-2.5 transition-colors duration-120 hover:bg-sunken',
-      checked && 'bg-primary-soft/50 hover:bg-primary-soft/70',
+      'flex min-h-11 cursor-pointer items-start gap-3 rounded-control px-2.5 py-2.5 transition-[background-color] duration-160 ease-standard hover:bg-sunken',
+      checked && 'bg-primary-soft/60 hover:bg-primary-soft/80',
     )}
   >
     <Checkbox
@@ -110,7 +108,7 @@ export const IndicatorRow = ({
         <TooltipTrigger asChild>
           <span
             id={`${id}-assist`}
-            className="mt-0.5 shrink-0 rounded-full border border-dashed border-info/60 px-2 py-0.5 text-meta text-info-ink"
+            className="mt-0.5 shrink-0 rounded-full border border-dashed border-info/60 px-2 py-0.5 text-sm text-info-ink"
           >
             In your note
           </span>
@@ -124,8 +122,7 @@ export const IndicatorRow = ({
 );
 
 /**
- * A rating, not an achievement: four short bars filled to the level observed.
- * Seals are reserved for badges (ux-brief §4) so the two never read alike.
+ * A rating, not an achievement: four crisp bars filled to the level observed.
  */
 export const LevelMeter = ({
   level,
@@ -143,7 +140,7 @@ export const LevelMeter = ({
       <span
         key={i}
         className={cn(
-          'w-1.5 rounded-[1px]',
+          'w-1.5 rounded-[1.5px]',
           i <= (level ?? 0) ? 'bg-primary' : 'bg-line-strong/70',
         )}
         style={{ height: 6 + i * 3 }}

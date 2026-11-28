@@ -22,6 +22,7 @@ import {
   type ObservationStatus,
   type ObserverBasis,
   type PersonId,
+  type PlanTier,
   type QuestionSetId,
   type SkillId,
   type TenantId,
@@ -33,20 +34,15 @@ import { today } from '../../platform/time.ts';
 import type { Interpretation } from '../shared/advisory/question-sets.ts';
 import { loadDefinitions, loadActivitySkills, loadPlanSkills } from '../shared/catalog-reads.ts';
 import { observableBy } from '../shared/directory.ts';
-import { recordAudit } from '../shared/audit.ts';
 import { latestNotes } from '../shared/notes.ts';
 import { loadPeople, personFrom } from '../shared/people.ts';
 import { loadRelationshipFacts } from '../shared/relationships.ts';
 import { loadSkills, refsFor, toSkillRef } from '../shared/skills.ts';
-import { currentPlanOf } from '../shared/plans.ts';
+import { activePlansOf } from '../shared/plans.ts';
 
 type ObservationRow = typeof schema.observation.$inferSelect;
 
-/** Separation of duties (independent review): only compliance voids, upholds or reads narratives. */
-const isCompliance = (actor: Actor) => actor.grants.includes('compliance_reviewer');
-
-export const isAdmin = (actor: Actor) =>
-  actor.grants.includes('tenant_admin') || actor.grants.includes('compliance_reviewer');
+export const isAdmin = (actor: Actor) => actor.grants.includes('tenant_admin');
 
 /** Events each party may send (policy); the lifecycle then decides which apply now. */
 export const permittedEvents = (
@@ -62,8 +58,9 @@ export const permittedEvents = (
     if (!observerStarted) events.push('RETURN', 'DECLINE');
   }
   if (row.requestedById === actor.personId) events.push('WITHDRAW', 'RESUBMIT');
-  if (row.subjectId === actor.personId) events.push('ACKNOWLEDGE', 'REQUEST_REVIEW');
-  if (isCompliance(actor) && row.subjectId !== actor.personId) events.push('UPHOLD', 'VOID');
+  if (row.subjectId === actor.personId) events.push('ACKNOWLEDGE');
+  // Separation of duties: a tenant admin voids, never about their own work.
+  if (isAdmin(actor) && row.subjectId !== actor.personId) events.push('VOID');
   return events;
 };
 
@@ -322,17 +319,7 @@ export const buildObservationView = Effect.fn('observations.view')(function* (
     observerId: row.observerId,
     on,
   });
-  // Compliance may read narratives outside their relationships; each such read is audited.
-  const complianceRead = !byRelationship && isCompliance(actor) && row.signedAt !== null;
-  const narrativeVisible = !draftHidden && (byRelationship || complianceRead);
-  if (complianceRead) {
-    yield* recordAudit(actor, {
-      entityType: 'observation',
-      entityId: row.id,
-      event: 'READ_NARRATIVE',
-      data: { basis: 'compliance_reviewer' },
-    });
-  }
+  const narrativeVisible = !draftHidden && byRelationship;
   const checks = yield* visibleChecks(actor.tenantId, [
     { type: 'observation', id: row.id },
     ...(evidence ? [{ type: 'evidence', id: evidence.id }] : []),
@@ -480,7 +467,7 @@ export const buildInbox = Effect.fn('observations.inbox')(function* (actor: Acto
       and(
         eq(schema.observation.tenantId, actor.tenantId),
         eq(schema.observation.observerId, actor.personId),
-        inArray(schema.observation.status, ['requested', 'drafting', 'signed', 'under_review']),
+        inArray(schema.observation.status, ['requested', 'drafting', 'signed']),
       ),
     )
     .orderBy(schema.observation.dueAt);
@@ -504,7 +491,7 @@ export const buildInbox = Effect.fn('observations.inbox')(function* (actor: Acto
     drafts: pick(mineAsObserver.filter((r) => r.status === 'drafting')),
     signed: pick(
       mineAsObserver
-        .filter((r) => r.status === 'signed' || r.status === 'under_review')
+        .filter((r) => r.status === 'signed')
         .toSorted((a, b) => (b.signedAt?.getTime() ?? 0) - (a.signedAt?.getTime() ?? 0))
         .slice(0, 20),
     ),
@@ -523,43 +510,53 @@ export const buildTargets = Effect.fn('observations.targets')(function* (actor: 
   );
   const result: Array<ObserveTarget> = [];
   for (const target of targets) {
-    const plan = yield* currentPlanOf(actor.tenantId, target.subjectId as PersonId);
-    const activities = plan
+    const plans = yield* activePlansOf(actor.tenantId, target.subjectId as PersonId);
+    const planIds = plans.map((p) => p.id);
+    const planById = new Map(plans.map((p) => [p.id, p]));
+    const activities = planIds.length
       ? yield* db
           .select()
           .from(schema.activity)
           .where(
             and(
-              eq(schema.activity.planId, plan.id),
+              inArray(schema.activity.planId, planIds),
               // Ad-hoc activities hold one captured piece of work; offering them again duplicated chips.
               eq(schema.activity.origin, 'planned'),
               inArray(schema.activity.status, ['planned', 'underway']),
             ),
           )
       : [];
-    const focus = plan
-      ? ((yield* loadPlanSkills(actor.tenantId, [plan.id])).get(plan.id) ?? [])
-      : [];
+    const focusMap = yield* loadPlanSkills(actor.tenantId, planIds);
+    const focusRows = planIds.flatMap((id) => focusMap.get(id) ?? []);
+    const orderedFocusSkillIds = [
+      ...new Set([
+        ...focusRows.filter((f) => f.role === 'primary').map((f) => f.skillId),
+        ...focusRows.filter((f) => f.role === 'secondary').map((f) => f.skillId),
+      ]),
+    ];
     const activitySkills = yield* loadActivitySkills(
       actor.tenantId,
       activities.map((a) => a.id),
     );
     const skills = yield* loadSkills(actor.tenantId, [
-      ...focus.map((f) => f.skillId),
+      ...orderedFocusSkillIds,
       ...[...activitySkills.values()].flat(),
     ]);
     result.push({
       person: personFrom(people, target.subjectId),
       basis: target.basis,
-      activities: activities.map((a) => ({
-        id: a.id,
-        title: a.title,
-        targetSkills: refsFor(skills, activitySkills.get(a.id) ?? []),
-      })),
-      focusSkills: refsFor(
-        skills,
-        focus.map((f) => f.skillId as SkillId),
-      ),
+      activities: activities.map((a) => {
+        const plan = a.planId ? planById.get(a.planId) : undefined;
+        return {
+          id: a.id,
+          title: a.title,
+          planId: plan?.id ?? null,
+          planTitle: plan?.title ?? null,
+          planTier: (plan?.tier as PlanTier | undefined) ?? null,
+          targetSkills: refsFor(skills, activitySkills.get(a.id) ?? []),
+        };
+      }),
+      focusSkills: refsFor(skills, orderedFocusSkillIds as Array<SkillId>),
     });
   }
   return result.toSorted((a, b) => a.person.displayName.localeCompare(b.person.displayName));

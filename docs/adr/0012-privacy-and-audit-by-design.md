@@ -76,9 +76,9 @@ transition and every sensitive read or export writes an append-only
 
 ## Amendment (2026-11-16): retention classes are written
 
-- `packages/db/src/retention.ts` now gives every table a retention class and
-  lists every free-text column. `packages/db/src/retention.test.ts` fails when
-  a table or a free-text column has none.
+- A retention registry (retention.ts and its test) gave every table a
+  retention class and listed every free-text column. It was removed on
+  2026-11-28 as POC simplification; restore it before production.
 - The periods in it are provisional until compliance answers domain-expert
   question D2. Purge jobs are still _planned_.
 - Notifications carry no content at all (ADR 0018), so the outbox is

@@ -1,10 +1,14 @@
-import { CurrentActor, NotFound, Unprocessable, type UpdateTenantPolicyInput } from '@repo/api';
+import {
+  CurrentActor,
+  Forbidden,
+  NotFound,
+  Unprocessable,
+  type UpdateTenantPolicyInput,
+} from '@repo/api';
 import {
   AdvisoryDispositionId,
-  DEFAULT_BADGE_CRITERIA,
   EvidenceLifecycle,
-  TenantPolicy,
-  UpdateTenantPolicy,
+  checkTenantPolicy,
   type EvidenceId,
   type EvidenceStatus,
 } from '@repo/domain';
@@ -13,12 +17,6 @@ import { and, desc, eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { now } from '../../platform/time.ts';
 import { recordAudit } from '../shared/audit.ts';
-import {
-  appendDomainEvents,
-  domainActorContext,
-  domainNow,
-  mapDomainRejection,
-} from '../shared/domain-journal.ts';
 import { decide } from '../shared/mutation.ts';
 import { buildTenantPolicy } from './views.ts';
 
@@ -28,8 +26,8 @@ interface ResolveEvidenceInput {
 }
 
 /**
- * Settles held evidence: tenant admins release privacy holds; compliance
- * reviewers resolve escalations. Records a disposition on the latest check.
+ * Settles held evidence: tenant admins release privacy holds and resolve
+ * escalations. Records a disposition on the latest check.
  */
 export const resolveEvidence = Effect.fn('admin.resolveEvidence')(function* (
   id: EvidenceId,
@@ -48,11 +46,8 @@ export const resolveEvidence = Effect.fn('admin.resolveEvidence')(function* (
     from,
     facts: {},
     event: { type: payload.event },
-    // Admins release privacy holds; only compliance resolves escalations.
-    permitted:
-      payload.event === 'RELEASE'
-        ? actor.grants.includes('tenant_admin')
-        : actor.grants.includes('compliance_reviewer'),
+    // Tenant admins release privacy holds and resolve escalations.
+    permitted: actor.grants.includes('tenant_admin'),
   });
   const [check] = yield* db
     .select()
@@ -96,14 +91,14 @@ export const resolveEvidence = Effect.fn('admin.resolveEvidence')(function* (
           checkId: check.id,
           actorId: actor.personId,
           disposition: payload.event === 'RELEASE' ? 'overrode' : 'agreed',
-          reasonCode: payload.event === 'RELEASE' ? 'admin_release' : 'compliance_resolution',
+          reasonCode: payload.event === 'RELEASE' ? 'admin_release' : 'admin_resolution',
         });
       }
     }),
   );
 });
 
-/** `PUT /admin/policy`: updates tenant badge rigor criteria and observation window (audited + domain-journaled). */
+/** `PUT /admin/policy`: updates tenant badge rigor criteria and observation window (audited). */
 export const updateTenantPolicy = Effect.fn('admin.updatePolicy')(function* (
   payload: UpdateTenantPolicyInput,
 ) {
@@ -115,48 +110,24 @@ export const updateTenantPolicy = Effect.fn('admin.updatePolicy')(function* (
     .where(eq(schema.tenant.id, actor.tenantId));
   if (!tenantRow) return yield* Effect.die('invariant: actor tenant missing');
 
-  const currentCriteria = {
-    ...DEFAULT_BADGE_CRITERIA,
-    ...tenantRow.settings.badgeCriteria,
-  };
-  const prediction = TenantPolicy.predict(
-    {
-      badgeCriteria: currentCriteria,
-      observationWindowDays: tenantRow.settings.observationWindowDays ?? 14,
-      revision: 0,
-    },
-    new UpdateTenantPolicy({
-      badgeCriteria: {
-        minDemonstrations: payload.badgeCriteria.minDemonstrations,
-        minObservers: payload.badgeCriteria.minObservers,
-        minFirstHandShare: payload.badgeCriteria.minFirstHandShare,
-        minSpanDays: payload.badgeCriteria.minSpanDays,
-      },
-      observationWindowDays: payload.observationWindowDays,
-      auditNote: payload.reason?.trim() || null,
-    }),
-    {
-      id: actor.tenantId,
-      now: yield* domainNow,
-      context: domainActorContext(actor),
-    },
-  );
-  if (prediction._tag === 'Rejected') {
-    const mapped = mapDomainRejection(prediction.rejection);
+  if (!actor.grants.includes('tenant_admin')) {
     return yield* Effect.fail(
-      mapped._tag === 'Forbidden' || mapped._tag === 'Unprocessable'
-        ? mapped
-        : new Unprocessable({ message: mapped.message }),
+      new Forbidden({ message: 'Only tenant admins can update program policy.' }),
     );
   }
-  if (prediction._tag !== 'Accepted') {
-    return yield* Effect.die('invariant: TenantPolicy.predict returned Unpredictable');
-  }
+  const badgeCriteria = {
+    minDemonstrations: payload.badgeCriteria.minDemonstrations,
+    minObservers: payload.badgeCriteria.minObservers,
+    minFirstHandShare: payload.badgeCriteria.minFirstHandShare,
+    minSpanDays: payload.badgeCriteria.minSpanDays,
+  };
+  const invalid = checkTenantPolicy(badgeCriteria, payload.observationWindowDays);
+  if (invalid) return yield* Effect.fail(new Unprocessable(invalid));
 
   const nextSettings = {
     ...tenantRow.settings,
-    badgeCriteria: prediction.state.badgeCriteria,
-    observationWindowDays: prediction.state.observationWindowDays,
+    badgeCriteria,
+    observationWindowDays: payload.observationWindowDays,
   };
 
   yield* transactionally(
@@ -165,14 +136,6 @@ export const updateTenantPolicy = Effect.fn('admin.updatePolicy')(function* (
         .update(schema.tenant)
         .set({ settings: nextSettings })
         .where(eq(schema.tenant.id, actor.tenantId));
-      yield* appendDomainEvents(
-        actor.tenantId,
-        prediction.events.map((event) => ({
-          aggregate: 'TenantPolicy',
-          aggregateId: actor.tenantId,
-          event,
-        })),
-      );
       yield* recordAudit(actor, {
         entityType: 'tenant_policy',
         entityId: actor.tenantId,

@@ -12,7 +12,7 @@ export const AUDIT_REASON_CODES = [
   'expired',
   'directory_change',
   'admin_release',
-  'compliance_resolution',
+  'admin_resolution',
   'data_correction',
 ] as const;
 

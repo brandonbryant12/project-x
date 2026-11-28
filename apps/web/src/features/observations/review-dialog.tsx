@@ -15,9 +15,8 @@ import { formatDate, levelName } from '@/lib/format.ts';
 import type { Draft } from './use-observation-draft.ts';
 
 /**
- * Review reads like a statement; signing is permanent and NOT optimistic
- * (ux-brief §2.5). On success the dialog cross-fades into the receipt — the one
- * celebratory moment in the product.
+ * Review reads like a statement; signing is permanent and never optimistic.
+ * On success the dialog transitions into the signed receipt.
  */
 export const ReviewAndSignDialog = ({
   open,
@@ -27,7 +26,7 @@ export const ReviewAndSignDialog = ({
   draft,
   skillName,
   onSign,
-  afterSigning = '/inbox',
+  afterSigning = '/feedback',
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -35,10 +34,8 @@ export const ReviewAndSignDialog = ({
   readonly occurredOn: string;
   readonly draft: Draft;
   readonly skillName: (id: string) => string;
-  /** Posts the signature. A rejection keeps the dialog open with the reason. */
   readonly onSign: () => Promise<ObservationView>;
-  /** Where "Next" goes from the receipt: the inbox queue, or home after a quick capture. */
-  readonly afterSigning?: '/inbox' | '/';
+  readonly afterSigning?: '/feedback' | '/';
 }) => {
   const [phase, setPhase] = useState<'review' | 'posting' | 'done'>('review');
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +68,7 @@ export const ReviewAndSignDialog = ({
         {phase !== 'done' ? (
           <div key="review" className="grid animate-fade-up gap-5">
             <div className="grid gap-1.5 pr-6">
-              <DialogTitle className="font-serif text-h1 font-medium">
+              <DialogTitle className="font-display text-heading font-semibold">
                 Publish feedback for {subjectName}
               </DialogTitle>
               <DialogDescription>
@@ -81,26 +78,25 @@ export const ReviewAndSignDialog = ({
             </div>
             <ul className="grid gap-2 border-y border-line py-4">
               {draft.ratings.map((r) => (
-                <li key={r.skillId} className="flex items-baseline justify-between gap-4 text-ui">
+                <li key={r.skillId} className="flex items-baseline justify-between gap-4 text-body">
                   <span className="font-medium text-ink">{skillName(r.skillId)}</span>
-                  <span className="text-ink-2">
-                    {r.level ? levelName(r.level) : '—'}
-                    {r.credit ? '' : ' · feedback only'}
+                  <span className="text-sm text-ink-2">
+                    {r.level ? levelName(r.level) : 'No level'}
+                    {r.credit ? '' : ' · Feedback only'}
                     {r.indicatorIds.length > 0 ? ` · ${r.indicatorIds.length} seen` : ''}
                   </span>
                 </li>
               ))}
             </ul>
-            <blockquote className="narrative max-h-48 overflow-y-auto text-ink">
+            <blockquote className="max-h-48 overflow-y-auto border-l-2 border-primary pl-4 text-body text-ink">
               {draft.narrativeSaw}
             </blockquote>
             {error ? (
-              <p role="alert" className="text-ui text-danger-ink">
+              <p role="alert" className="text-body text-danger-ink">
                 {error}
               </p>
             ) : null}
             <div className="flex justify-end gap-2">
-              {/* Initial focus on Go back: signing must be deliberate. */}
               <Button
                 variant="ghost"
                 autoFocus
@@ -110,7 +106,7 @@ export const ReviewAndSignDialog = ({
                 Go back
               </Button>
               <Button variant="primary" onClick={() => void sign()} disabled={phase === 'posting'}>
-                {phase === 'posting' ? 'Publishing…' : 'Publish feedback'}
+                {phase === 'posting' ? 'Posting to the record...' : 'Publish feedback'}
               </Button>
             </div>
           </div>
@@ -118,7 +114,7 @@ export const ReviewAndSignDialog = ({
         {phase === 'done' && signed ? (
           <Receipt
             view={signed}
-            nextLabel={afterSigning === '/inbox' ? 'Next in inbox' : null}
+            nextLabel={afterSigning === '/feedback' ? 'Next in feedback' : null}
             onNext={() => void navigate({ to: afterSigning })}
             onDone={() => onOpenChange(false)}
           />
@@ -148,28 +144,28 @@ const Receipt = ({
           <BadgeSeal level={badge.level as 2 | 3} domain={badge.skill.domain} size={64} settle />
         ) : null}
         <div className="grid gap-1">
-          <DialogTitle className="font-serif text-h1 font-medium">Signed.</DialogTitle>
-          <DialogDescription>{first} will see your words today.</DialogDescription>
+          <DialogTitle className="font-display text-heading font-semibold">Signed</DialogTitle>
+          <DialogDescription>{first} can read your note today.</DialogDescription>
         </div>
       </div>
       {view.credits.length > 0 ? (
         <ul className="grid gap-1.5 border-y border-line py-4">
           {view.credits.map((c) => (
-            <li key={c.skill.id} className="flex items-baseline justify-between gap-4 text-ui">
+            <li key={c.skill.id} className="flex items-baseline justify-between gap-4 text-body">
               <span className="text-ink">{c.skill.name}</span>
-              <span className="text-ink-2">
+              <span className="text-sm text-ink-2">
                 {c.levelName}
-                {c.firstHand ? ' · first-hand' : ' · from your discussion'}
+                {c.firstHand ? ' · First-hand' : ' · From debrief'}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-ui text-ink-2">Feedback only. Nothing was credited this time.</p>
+        <p className="text-body text-ink-2">Feedback only. Nothing was credited this time.</p>
       )}
       {badge ? (
-        <p className="rounded-control bg-brass-soft px-3 py-2.5 text-ui text-brass-ink">
-          This completed {first}’s {badge.skill.name} · {badge.levelName} badge.
+        <p className="rounded-control bg-medal-soft px-3.5 py-2.5 text-body font-medium text-medal-ink">
+          This completed {first}'s {badge.skill.name} ({badge.levelName}) badge.
         </p>
       ) : null}
       <div className="flex justify-end gap-2">

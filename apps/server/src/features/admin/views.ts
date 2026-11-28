@@ -33,11 +33,9 @@ interface AuditTrailQuery {
 }
 
 const requireGovernance = (actor: Actor) =>
-  actor.grants.includes('tenant_admin') || actor.grants.includes('compliance_reviewer')
+  actor.grants.includes('tenant_admin')
     ? Effect.void
-    : Effect.fail(
-        new Forbidden({ message: 'Only tenant admins and compliance reviewers can see this.' }),
-      );
+    : Effect.fail(new Forbidden({ message: 'Only tenant admins can see this.' }));
 
 /** Assistant checks, failures and holds per day and question set, from decision records. */
 const aiUsageReport = Effect.fn('admin.aiUsageReport')(function* (
@@ -157,13 +155,10 @@ const classifyPreset = (criteria: BadgeCriteriaConfig): TenantPolicyView['preset
 /** `GET /admin/policy`: tenant rigor and badge policy controls. */
 export const buildTenantPolicy = Effect.fn('admin.policy')(function* () {
   const actor = yield* CurrentActor;
-  const canRead =
-    actor.grants.includes('tenant_admin') ||
-    actor.grants.includes('program_owner') ||
-    actor.grants.includes('compliance_reviewer');
+  const canRead = actor.grants.includes('tenant_admin') || actor.grants.includes('program_owner');
   if (!canRead) {
     return yield* Effect.fail(
-      new Forbidden({ message: 'Only admins, program owners, and compliance can view policy.' }),
+      new Forbidden({ message: 'Only admins and program owners can view policy.' }),
     );
   }
   const db = yield* Db;

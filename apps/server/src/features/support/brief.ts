@@ -25,7 +25,7 @@ import { loadSkills, toSkillRef } from '../shared/skills.ts';
  * intended observers. Anyone with an open request or draft is left out; they
  * already wait under "Waiting on you".
  */
-const SIGNED = ['signed', 'under_review'] as const;
+const SIGNED = ['signed'] as const;
 
 /** What the suggestions read: planned work naming the viewer, open requests, observations. */
 const loadSuggestionRows = Effect.fn('support.brief.rows')(function* (
@@ -148,7 +148,7 @@ export const worthObserving = Effect.fn('support.brief')(function* (
       focusSkills: plans
         .filter((p) => p.ownerId === personId)
         .map((p) => ({
-          name: skills.get(p.skillId)?.name ?? 'focus skill',
+          name: skills.get(p.skillId)?.row.name ?? 'focus skill',
           lastObservedOn: lastObserved(personId, p.skillId),
         })),
       distinctObservers: [

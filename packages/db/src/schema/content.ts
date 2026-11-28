@@ -8,7 +8,7 @@ import { personFk } from './directory.ts';
  * Human-written reasons attached to lifecycle events (return note, decline
  * reason, review request, void reason, release reason). Append-only history —
  * a second RETURN adds a note instead of overwriting one — and purgeable
- * content under its retention class, unlike audit_event.
+ * content, unlike audit_event.
  */
 export const note = pgTable(
   'note',

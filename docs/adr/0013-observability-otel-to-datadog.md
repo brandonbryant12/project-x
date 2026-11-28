@@ -75,6 +75,5 @@ Datadog Agent's OTLP receiver. Logs are JSON on stdout with `trace_id`,
   tokens, and URL query strings never leave the process.
 - **Built-in low-cardinality Effect metrics (`apps/server/src/platform/metrics.ts`):**
   Records `http_server_requests_total`, `http_server_request_duration_ms`,
-  `coaching_domain_events_total`, `coaching_advisory_checks_total`, and
-  `coaching_advisory_latency_ms` using bounded low-cardinality attributes
-  (`http.route_group`, `http.status_class`, `aggregate`, `event_tag`).
+  `coaching_advisory_checks_total`, and `coaching_advisory_latency_ms` using
+  bounded low-cardinality attributes (`http.route_group`, `http.status_class`).

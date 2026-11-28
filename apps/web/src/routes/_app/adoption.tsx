@@ -1,13 +1,7 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
-import { AdoptionScreen } from '@/features/hub/adoption-screen.tsx';
-import { queryOptions } from '@/lib/api.ts';
-
-const adoption = queryOptions('hub', 'adoption', undefined);
-
-const Adoption = () => <AdoptionScreen data={useSuspenseQuery(adoption).data} />;
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_app/adoption')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(adoption),
-  component: Adoption,
+  beforeLoad: () => {
+    throw redirect({ to: '/program', search: { tab: 'adoption' }, replace: true });
+  },
 });

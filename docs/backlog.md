@@ -23,6 +23,6 @@ is done, delete its line; when it needs a decision, follow the
 - **Adoption complement suppression**: a small cell can be derived by subtracting a shown figure from another. [ADR 0021](adr/0021-program-owner-and-adoption-view.md), `apps/server/src/features/shared/program.ts`
 - **I14 on real Postgres**: concurrent signatures are covered by an advisory lock but only tested on PGlite. [Invariants](testing/invariants.md)
 - **Axe accessibility scan** in the screenshot run. [DESIGN.md](../apps/web/DESIGN.md)
-- **Admin screens for the directory import and departures**: both are API-only today. [Identity and access](architecture/identity-and-access.md), [deprovisioning](runbooks/deprovisioning.md)
+- **Admin screens for the directory import and departures**: both are API-only today. [Identity and access](architecture/identity-and-access.md)
 - **Empty 400 bodies**: some rejected requests return 400 with no message for the client to show. [Re-review](archive/reviews/2026-11-17-re-review.md) finding 11
 - **`IndicatorRow.assistantMatch` is unused**: remove the prop or use it. `packages/ui/src/domain/rating.tsx`

@@ -3,9 +3,11 @@ import {
   INTERACTION_KINDS,
   LOG_WINDOW_DAYS,
   OBSERVATION_MODES,
+  type ActivityId,
   type InteractionKind,
   type ObservationMode,
   type PersonId,
+  type PlanId,
   type SkillId,
 } from '@repo/domain';
 import {
@@ -48,7 +50,7 @@ type When = RequestWhen;
 const MODE_LABELS: Record<ObservationMode, string> = {
   saw_it: 'They were there',
   reviewed_work: 'Reviewing recording / work',
-  discussed: 'We’ll debrief it',
+  discussed: 'We will debrief it',
 };
 
 const QUICK_KINDS: ReadonlyArray<InteractionKind> = [
@@ -80,7 +82,7 @@ const ObserverCards = ({
   readonly onSelect: (id: PersonId) => void;
 }) => (
   <fieldset className="grid gap-2">
-    <legend className="text-ui font-medium text-ink">Who can give feedback?</legend>
+    <legend className="text-sm font-medium text-ink">Who can give feedback?</legend>
     <div className="grid gap-2 sm:grid-cols-2">
       {observers.map((o) => {
         const selected = activeId === o.person.id;
@@ -91,18 +93,18 @@ const ObserverCards = ({
             aria-pressed={selected}
             onClick={() => onSelect(o.person.id)}
             className={cn(
-              'flex cursor-pointer items-center gap-3 rounded-card border px-3 py-2.5 text-left transition-colors',
+              'flex cursor-pointer items-center gap-3 rounded-card border px-3 py-2.5 text-left transition-[border-color,background-color] duration-160 ease-standard',
               selected
-                ? 'border-primary bg-primary-soft/50 ring-1 ring-primary/30'
+                ? 'border-primary bg-primary-soft/55 ring-1 ring-primary/30'
                 : 'border-line bg-surface hover:bg-sunken',
             )}
           >
             <PersonAvatar person={o.person} size="sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-ui font-medium text-ink">
+              <span className="block truncate text-body font-medium text-ink">
                 {o.person.displayName}
               </span>
-              <span className="block text-meta text-ink-3">{BASIS_LABEL[o.basis]}</span>
+              <span className="block text-sm text-ink-3">{BASIS_LABEL[o.basis]}</span>
             </span>
             {selected ? <CheckIcon className="size-4 shrink-0 text-primary" /> : null}
           </button>
@@ -112,7 +114,7 @@ const ObserverCards = ({
   </fieldset>
 );
 
-const SkillPill = ({
+const SkillToggle = ({
   name,
   on,
   onClick,
@@ -126,7 +128,7 @@ const SkillPill = ({
     aria-pressed={on}
     onClick={onClick}
     className={cn(
-      'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-ui transition-colors',
+      'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-control border px-3 text-sm transition-[border-color,background-color,color] duration-160 ease-standard',
       on
         ? 'border-primary bg-primary-soft font-medium text-primary-ink'
         : 'border-line bg-surface text-ink-2 hover:bg-sunken',
@@ -154,10 +156,10 @@ const SkillSelector = ({
   const extras = focusSkills.length > 0 ? allSkills.filter((s) => !focusIds.has(s.id)) : [];
   return (
     <Field>
-      <Label>Which skill? (up to 3)</Label>
+      <Label>Which skills? (up to 3)</Label>
       <div className="flex flex-wrap gap-1.5">
         {primary.map((s) => (
-          <SkillPill
+          <SkillToggle
             key={s.id}
             name={s.name}
             on={selected.includes(s.id)}
@@ -168,11 +170,11 @@ const SkillSelector = ({
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-meta text-ink-3 hover:bg-sunken hover:text-ink"
+            className="inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-control border border-dashed border-line-strong px-3 text-sm text-ink-3 hover:bg-sunken hover:text-ink"
           >
-            {showAll ? 'Less skills' : 'All skills'}
+            {showAll ? 'Fewer skills' : 'All skills'}
             <ChevronDownIcon
-              className={cn('size-3.5 transition-transform', showAll && 'rotate-180')}
+              className={cn('size-3.5 transition-transform duration-160', showAll && 'rotate-180')}
             />
           </button>
         ) : null}
@@ -180,7 +182,7 @@ const SkillSelector = ({
       {showAll && extras.length > 0 ? (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {extras.map((s) => (
-            <SkillPill
+            <SkillToggle
               key={s.id}
               name={s.name}
               on={selected.includes(s.id)}
@@ -222,7 +224,7 @@ const WorkContextFields = ({
           aria-pressed={kind === k}
           onClick={() => onKind(k)}
           className={cn(
-            'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-ui transition-colors',
+            'inline-flex h-8.5 cursor-pointer items-center rounded-control border px-3 text-sm transition-[border-color,background-color,color] duration-160 ease-standard',
             kind === k
               ? 'border-primary bg-primary-soft font-medium text-primary-ink'
               : 'border-line bg-surface text-ink-2 hover:bg-sunken',
@@ -268,8 +270,8 @@ const WorkContextFields = ({
 const NoObserversBody = ({ onClose }: { readonly onClose: () => void }) => (
   <div className="grid gap-4">
     <p className="text-body text-ink-2">
-      You don’t have a leader or coach linked yet. Find a coach in People to start getting feedback
-      on your client work.
+      You do not have a leader or coach linked yet. Find a coach in the directory to start getting
+      feedback on your client work.
     </p>
     <div className="flex justify-end gap-2">
       <Button variant="ghost" onClick={onClose}>
@@ -297,7 +299,7 @@ const ModeAndNoteFields = ({
 }) => (
   <>
     <Field>
-      <Label>How did they see it?</Label>
+      <Label>How did they observe it?</Label>
       <SegmentedControl
         type="single"
         value={mode}
@@ -312,15 +314,15 @@ const ModeAndNoteFields = ({
       </SegmentedControl>
     </Field>
     <Field>
-      <Label htmlFor="quick-req-note">Note for them · optional</Label>
+      <Label htmlFor="quick-req-note">Note for them (optional)</Label>
       <Textarea
         id="quick-req-note"
         rows={2}
         value={note}
         onChange={(e) => onNote(e.target.value)}
-        placeholder="e.g. Tried pausing before showing numbers — curious how that landed."
+        placeholder="e.g. Tried pausing before showing numbers; curious how that landed."
       />
-      <FieldHint>Describe what you did — no client names or account numbers.</FieldHint>
+      <FieldHint>Describe what you did. Never include client names or account numbers.</FieldHint>
       {privacy.held ? (
         <AssistantNote>
           This appears to include client details ({privacy.reasons.join('; ').toLowerCase()}).
@@ -333,7 +335,7 @@ const ModeAndNoteFields = ({
 
 /**
  * Unified one-step "Ask for feedback" dialog powered by Foldkit/Effect TEA
- * and POST /observations/request-quick.
+ * and POST /observations/request-quick, supporting optional planId & activityId linking.
  */
 export const QuickRequestDialog = () => {
   const dialog = useLogDialog();
@@ -353,12 +355,18 @@ export const QuickRequestDialog = () => {
   });
 
   const observers = observersQuery.data ?? [];
-  const focusSkills = (devQuery.data?.plan?.focusSkills ?? []).map((f) => f.skill);
+  const activePlans = devQuery.data?.activePlans ?? [];
+  const focusSkills: ReadonlyArray<SkillRef> = [
+    ...new Map(
+      activePlans.flatMap((p) => p.skills.map((s) => [s.skill.id, s.skill] as const)),
+    ).values(),
+  ];
   const allSkills: ReadonlyArray<SkillRef> = (catalogQuery.data ?? []).map((s) => ({
     id: s.id,
     slug: s.slug,
     name: s.name,
     domain: s.domain,
+    primaryAttribute: s.primaryAttribute,
   }));
 
   const activeObserver = model.observerId ?? observers[0]?.person.id ?? null;
@@ -379,6 +387,8 @@ export const QuickRequestDialog = () => {
     const req = callEffect('observations', 'requestQuick', {
       payload: {
         observerId: activeObserver,
+        ...(dialog.planId ? { planId: dialog.planId as PlanId } : {}),
+        ...(dialog.activityId ? { activityId: dialog.activityId as ActivityId } : {}),
         skillIds: [...selectedSkills],
         kind: model.kind,
         title: model.title.trim() || null,
@@ -393,7 +403,7 @@ export const QuickRequestDialog = () => {
         req,
         (view) => {
           toast.success(
-            `Feedback request sent to ${view.observer.displayName.split(' ')[0]}. They’ll see it in their requests.`,
+            `Feedback request sent to ${view.observer.displayName.split(' ')[0]}. They will see it in their inbox.`,
           );
           dialog.hide();
         },
@@ -409,9 +419,17 @@ export const QuickRequestDialog = () => {
   return (
     <ResponsiveDialog
       open={dialog.open}
-      onOpenChange={(o) => (o ? dialog.show({ skillId: dialog.skillId }) : resetAndClose())}
+      onOpenChange={(o) =>
+        o
+          ? dialog.show({
+              skillId: dialog.skillId,
+              activityId: dialog.activityId,
+              planId: dialog.planId,
+            })
+          : resetAndClose()
+      }
       title="Ask for feedback"
-      description="Pick who saw your work and which skill to look at. Takes under 20 seconds."
+      description="Choose who observed your work and which skills to evaluate."
     >
       {observersQuery.isPending ? (
         <div className="grid gap-3" aria-busy="true">
@@ -455,7 +473,7 @@ export const QuickRequestDialog = () => {
             privacy={privacy}
           />
           {model.error ? (
-            <p role="alert" className="text-ui text-danger-ink">
+            <p role="alert" className="text-body text-danger-ink">
               {model.error}
             </p>
           ) : null}
@@ -464,7 +482,7 @@ export const QuickRequestDialog = () => {
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={!canSend}>
-              {model.submitting ? 'Sending…' : 'Send feedback request'}
+              {model.submitting ? 'Sending...' : 'Send feedback request'}
             </Button>
           </div>
         </form>

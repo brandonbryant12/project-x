@@ -32,14 +32,4 @@ layer(layerTestDb)('database', (it) => {
       assert.strictEqual(rows.length, 0);
     }),
   );
-
-  it.effect('enforces one current plan per person in the database', () =>
-    Effect.gen(function* () {
-      const db = yield* Db;
-      const rows = yield* db.execute<{ indexname: string }>(
-        `select indexname from pg_indexes where indexname = 'plan_one_current_per_owner'`,
-      );
-      assert.ok(JSON.stringify(rows).includes('plan_one_current_per_owner'));
-    }),
-  );
 });

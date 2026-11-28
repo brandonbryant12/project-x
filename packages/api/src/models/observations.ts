@@ -11,6 +11,8 @@ import {
   ObservationMode,
   ObserverBasis,
   PersonId,
+  PlanId,
+  PlanTier,
   QuestionSetId,
   SkillId,
   SkillIndicatorId,
@@ -161,6 +163,7 @@ export type RequestObservationInput = typeof RequestObservationInput.Type;
 /** "I saw this": observer-initiated. Creates the interaction and a draft. */
 export const StartObservationInput = Schema.Struct({
   subjectId: PersonId,
+  planId: Schema.optional(Schema.NullOr(PlanId)),
   activityId: Schema.NullOr(ActivityId),
   title: Schema.NullOr(Schema.String),
   occurredOn: IsoDate,
@@ -197,8 +200,6 @@ export const ObservationTransitionInput = Schema.Struct({
     'WITHDRAW',
     'RESUBMIT',
     'ACKNOWLEDGE',
-    'REQUEST_REVIEW',
-    'UPHOLD',
     'VOID',
   ]),
   note: Schema.NullOr(Schema.String.pipe(Schema.check(Schema.isMaxLength(600)))),
@@ -209,7 +210,14 @@ export const ObserveTarget = Schema.Struct({
   person: PersonSummary,
   basis: ObserverBasis,
   activities: Schema.Array(
-    Schema.Struct({ id: ActivityId, title: Schema.String, targetSkills: Schema.Array(SkillRef) }),
+    Schema.Struct({
+      id: ActivityId,
+      title: Schema.String,
+      planId: Schema.NullOr(PlanId),
+      planTitle: Schema.NullOr(Schema.String),
+      planTier: Schema.NullOr(PlanTier),
+      targetSkills: Schema.Array(SkillRef),
+    }),
   ),
   focusSkills: Schema.Array(SkillRef),
 });
@@ -224,6 +232,8 @@ export type EligibleObserverSummary = typeof EligibleObserverSummary.Type;
 /** One-shot feedback request: logs the work and sends the observation request together. */
 export const QuickRequestInput = Schema.Struct({
   observerId: PersonId,
+  planId: Schema.optional(Schema.NullOr(PlanId)),
+  activityId: Schema.optional(Schema.NullOr(ActivityId)),
   skillIds: SkillIds,
   kind: InteractionKind,
   title: Schema.NullOr(Schema.String.pipe(Schema.check(Schema.isMaxLength(120)))),
@@ -236,6 +246,7 @@ export type QuickRequestInput = typeof QuickRequestInput.Type;
 /** One-shot feedback publish: records the observation and signs it in one step. */
 export const QuickPublishInput = Schema.Struct({
   subjectId: PersonId,
+  planId: Schema.optional(Schema.NullOr(PlanId)),
   activityId: Schema.NullOr(ActivityId),
   title: Schema.NullOr(Schema.String.pipe(Schema.check(Schema.isMaxLength(120)))),
   occurredOn: IsoDate,

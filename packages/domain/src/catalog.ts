@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { SkillIndicatorId } from './ids.ts';
-import { Level } from './vocabulary.ts';
+import { KpiDirection, KpiMetricKind, Level } from './vocabulary.ts';
 
 /**
  * The content of a skill version: what each level looks like and the observable
@@ -51,6 +51,18 @@ export const SkillResource = Schema.Struct({
   ),
 });
 export type SkillResource = typeof SkillResource.Type;
+
+/** Reusable KPI suggestion attached to a skill or attribute to prefill the Guided Plan Builder. */
+export const KpiTemplate = Schema.Struct({
+  name: Schema.String.pipe(Schema.check(Schema.isMinLength(2), Schema.isMaxLength(120))),
+  description: Schema.String.pipe(Schema.check(Schema.isMaxLength(400))),
+  metricKind: KpiMetricKind,
+  unit: Schema.String.pipe(Schema.check(Schema.isMinLength(1), Schema.isMaxLength(32))),
+  direction: KpiDirection,
+  suggestedBaseline: Schema.NullOr(Schema.Number),
+  suggestedTarget: Schema.NullOr(Schema.Number),
+});
+export type KpiTemplate = typeof KpiTemplate.Type;
 
 /** A definition can be published when every level has a summary and indicators. */
 export const isDefinitionComplete = (definition: SkillDefinition): boolean =>

@@ -2,11 +2,9 @@ import { Cause, Effect, Metric } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   advisoryChecksTotal,
-  domainEventsTotal,
   httpRequestDurationMs,
   httpRequestsTotal,
   recordAdvisoryCheck,
-  recordDomainEvent,
   recordHttpRequest,
   routeGroupOf,
 } from './metrics.ts';
@@ -98,7 +96,7 @@ describe('observability (OTLP + Datadog correlation + PII sanitization)', () => 
     expect(parseOtlpHeaders('empty-val=').ok).toBe(false);
   });
 
-  it('records low-cardinality HTTP, domain event, and advisory Effect metrics', async () => {
+  it('records low-cardinality HTTP and advisory Effect metrics', async () => {
     expect(routeGroupOf('/api/observations/obs_123/sign?foo=bar')).toBe('/api/observations');
     expect(routeGroupOf('/health')).toBe('/health');
     expect(routeGroupOf('/auth/callback?code=secret')).toBe('/auth');
@@ -107,7 +105,6 @@ describe('observability (OTLP + Datadog correlation + PII sanitization)', () => 
     const snapshot = await Effect.runPromise(
       Effect.gen(function* () {
         yield* recordHttpRequest('post', '/api/observations/obs_123/sign', 200, 42);
-        yield* recordDomainEvent('Observation', 'ObservationSigned');
         yield* recordAdvisoryCheck({
           questionSet: 'privacy_screen',
           provider: 'mock',
@@ -129,12 +126,6 @@ describe('observability (OTLP + Datadog correlation + PII sanitization)', () => 
             'http.status_class': '2xx',
           }),
         );
-        const events = yield* Metric.value(
-          Metric.withAttributes(domainEventsTotal, {
-            aggregate: 'Observation',
-            event_tag: 'ObservationSigned',
-          }),
-        );
         const checks = yield* Metric.value(
           Metric.withAttributes(advisoryChecksTotal, {
             question_set: 'privacy_screen',
@@ -143,13 +134,12 @@ describe('observability (OTLP + Datadog correlation + PII sanitization)', () => 
             effect: 'none',
           }),
         );
-        return { reqs, latency, events, checks };
+        return { reqs, latency, checks };
       }),
     );
 
     expect(snapshot.reqs.count).toBeGreaterThanOrEqual(1);
     expect(snapshot.latency.count).toBeGreaterThanOrEqual(1);
-    expect(snapshot.events.count).toBeGreaterThanOrEqual(1);
     expect(snapshot.checks.count).toBeGreaterThanOrEqual(1);
   });
 });

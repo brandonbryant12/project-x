@@ -1,9 +1,12 @@
 import {
+  ATTRIBUTE_CATEGORIES,
   CatalogItemLifecycle,
   INTERACTION_KINDS,
   LEVELS,
   SKILL_DOMAINS,
   type ActivityTemplateId,
+  type AttributeId,
+  type KpiTemplate,
   type PersonId,
   type SkillDefinition,
   type SkillId,
@@ -49,6 +52,11 @@ export const skill = pgTable(
       .default(sql`'{}'::text[]`),
     /** Curated level-up playbook resources attached to this skill (levels 1–4). */
     resources: jsonb('resources').$type<ReadonlyArray<SkillResource>>().notNull().default([]),
+    /** Suggested KPI templates to pre-populate Tactical plans targeting this skill. */
+    suggestedKpis: jsonb('suggested_kpis')
+      .$type<ReadonlyArray<KpiTemplate>>()
+      .notNull()
+      .default([]),
     status: text('status').notNull().default('draft'),
     /** Keeper's work in progress; becomes a skill_version on PUBLISH. */
     draftDefinition: jsonb('draft_definition').$type<SkillDefinition>(),
@@ -72,6 +80,74 @@ export const skillFk = (
   column: Parameters<typeof foreignKey>[0]['columns'][number],
 ) =>
   foreignKey({ name, columns: [tenantColumn, column], foreignColumns: [skill.tenantId, skill.id] });
+
+/**
+ * First-class Attribute grouping multiple skills to represent broad capability
+ * pillars and next-role progression (Strategic plans + Attribute readiness rollups).
+ */
+export const attribute = pgTable(
+  'attribute',
+  {
+    id: text('id').$type<AttributeId>().primaryKey(),
+    tenantId: tenantIdColumn().references(() => tenant.id),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    summary: text('summary').notNull(),
+    category: text('category').notNull(),
+    targetRoles: text('target_roles')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    recommendedKpis: jsonb('recommended_kpis')
+      .$type<ReadonlyArray<KpiTemplate>>()
+      .notNull()
+      .default([]),
+    status: text('status').notNull().default('published'),
+    position: integer('position').notNull().default(0),
+    version: versionColumn(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique('attribute_tenant_id_key').on(t.tenantId, t.id),
+    uniqueIndex('attribute_tenant_slug_unique').on(t.tenantId, t.slug),
+    oneOf('attribute_status_check', t.status, CatalogItemLifecycle.states),
+    oneOf('attribute_category_check', t.category, ATTRIBUTE_CATEGORIES),
+  ],
+);
+
+export const attributeFk = (
+  name: string,
+  tenantColumn: Parameters<typeof foreignKey>[0]['columns'][number],
+  column: Parameters<typeof foreignKey>[0]['columns'][number],
+) =>
+  foreignKey({
+    name,
+    columns: [tenantColumn, column],
+    foreignColumns: [attribute.tenantId, attribute.id],
+  });
+
+/** Constituent skills belonging to an Attribute, with weight and expected mastery level. */
+export const attributeSkill = pgTable(
+  'attribute_skill',
+  {
+    tenantId: tenantIdColumn(),
+    attributeId: text('attribute_id').$type<AttributeId>().notNull(),
+    skillId: text('skill_id').$type<SkillId>().notNull(),
+    weight: integer('weight').notNull().default(1),
+    expectedLevel: integer('expected_level').notNull().default(3),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.attributeId, t.skillId] }),
+    attributeFk('attribute_skill_attribute_fk', t.tenantId, t.attributeId),
+    skillFk('attribute_skill_skill_fk', t.tenantId, t.skillId),
+    check('attribute_skill_weight_check', sql`${t.weight} between 1 and 5`),
+    oneOf('attribute_skill_expected_level_check', t.expectedLevel, LEVELS),
+    check('attribute_skill_position_check', sql`${t.position} >= 0`),
+    index('attribute_skill_skill_idx').on(t.tenantId, t.skillId),
+  ],
+);
 
 export const skillVersion = pgTable(
   'skill_version',

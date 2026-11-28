@@ -87,15 +87,12 @@ Changes:
 
 ## Amendment (2026-11-22): tenant-configurable rigor & fact/rule separation
 
-- **Tenant policy controls (`/admin/policy`):** Tenant admins can configure
+- **Tenant policy controls (Program → Policy):** Tenant admins can configure
   badge rigor (`minDemonstrations`, `minObservers`, `minFirstHandShare`,
   `minSpanDays`, with `poc` / `balanced` / `strict` presets) and
-  `observationWindowDays` via `TenantPolicy` (`UpdateTenantPolicy`), audited
-  and journaled as `TenantPolicyUpdated`.
-- **Immutable facts separated from derived rules (ADR 0023):** Raw
-  demonstration facts (`DemonstrationRecorded` / `DemonstrationReversed`) are
-  stored independently of badge evaluation rules in `SkillLedger`. Tightening
-  a tenant's rigor never silently revokes existing earned badges unless an
-  admin explicitly invokes `ReevaluateStanding`, and adding a new non-first-hand
-  (`discussed`) observation can never penalize or revoke an already-earned badge
-  (forward no-penalty monotonicity).
+  `observationWindowDays`, bounded by `checkTenantPolicy` and audited.
+- **Facts separated from derived rules:** the `credit_entry` ledger is stored
+  independently of badge criteria, which are pure functions over it.
+  Tightening a tenant's rigor changes progress toward future badges but never
+  silently revokes a badge already awarded, and a new non-first-hand
+  (`discussed`) observation can never revoke an earned badge.

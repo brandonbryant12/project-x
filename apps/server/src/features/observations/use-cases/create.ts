@@ -1,6 +1,7 @@
 import { Decisions } from '@repo/ai';
 import {
   CurrentActor,
+  type Actor,
   Conflict,
   NotFound,
   Unprocessable,
@@ -39,7 +40,8 @@ import { recordAudit } from '../../shared/audit.ts';
 import { digestOf } from '../../shared/notes.ts';
 import { notify } from '../../shared/notify.ts';
 import { basisEdge } from '../../shared/relationships.ts';
-import { currentPlanOf } from '../../shared/plans.ts';
+import { resolveTargetPlanForSkills } from '../../shared/plans.ts';
+import { requireUpdated } from '../../shared/mutation.ts';
 import { currentVersions, dueDate, requireEligible } from './shared.ts';
 
 const ratingRows = (
@@ -88,7 +90,7 @@ export const requestObservation = Effect.fn('useCase.requestObservation')(functi
       and(
         eq(schema.observation.interactionId, interaction.id),
         eq(schema.observation.observerId, input.observerId),
-        inArray(schema.observation.status, [...OPEN_OBSERVATION_STATES, 'signed', 'under_review']),
+        inArray(schema.observation.status, [...OPEN_OBSERVATION_STATES, 'signed']),
       ),
     );
   if (live)
@@ -212,14 +214,20 @@ export const startObservation = Effect.fn('useCase.startObservation')(function* 
     Effect.gen(function* () {
       if (!activityId) {
         activityId = ActivityId.generate();
-        const plan = yield* currentPlanOf(actor.tenantId, input.subjectId);
+        const planId = yield* resolveTargetPlanForSkills(
+          actor.tenantId,
+          input.subjectId,
+          input.skillIds,
+          input.planId,
+        );
         yield* db.insert(schema.activity).values({
           id: activityId,
           tenantId: actor.tenantId,
-          planId: plan?.id ?? null,
+          planId,
           ownerId: input.subjectId,
           title: input.title?.trim() || INTERACTION_KIND_LABELS[input.kind],
           origin: 'ad_hoc',
+          taskKind: 'observable_work',
           status: 'planned',
         });
       }
@@ -278,6 +286,91 @@ export const startObservation = Effect.fn('useCase.startObservation')(function* 
   return id;
 });
 
+type ActivityRow = typeof schema.activity.$inferSelect;
+
+/** A quick request can attach to one of the requester's own tasks while it is still open. */
+const loadOpenOwnActivity = Effect.fn('activity.loadOpenOwn')(function* (
+  actor: Actor,
+  activityId: ActivityId,
+) {
+  const db = yield* Db;
+  const [found] = yield* db
+    .select()
+    .from(schema.activity)
+    .where(and(eq(schema.activity.tenantId, actor.tenantId), eq(schema.activity.id, activityId)));
+  if (!found || found.ownerId !== actor.personId) {
+    return yield* Effect.fail(new NotFound({ entity: 'activity', id: activityId }));
+  }
+  if (
+    ActivityLifecycle.next(found.status as ActivityStatus, {}, { type: 'LOG_INTERACTION' }) === null
+  ) {
+    return yield* Effect.fail(
+      new Unprocessable({ message: 'That planned task is already closed.' }),
+    );
+  }
+  return found;
+});
+
+/** Logging work on a planned task moves it underway, audited like any other transition. */
+const advanceActivityOnInteraction = Effect.fn('activity.advanceOnInteraction')(function* (
+  actor: Actor,
+  activity: ActivityRow,
+  at: Date,
+) {
+  const db = yield* Db;
+  const from = activity.status as ActivityStatus;
+  const to = ActivityLifecycle.next(from, {}, { type: 'LOG_INTERACTION' });
+  if (!to || to === from) return;
+  yield* db
+    .update(schema.activity)
+    .set({ status: to, version: activity.version + 1, updatedAt: at })
+    .where(and(eq(schema.activity.id, activity.id), eq(schema.activity.version, activity.version)))
+    .returning({ id: schema.activity.id })
+    .pipe(Effect.flatMap(requireUpdated('activity')));
+  yield* recordAudit(actor, {
+    entityType: 'activity',
+    entityId: activity.id,
+    event: 'LOG_INTERACTION',
+    from,
+    to,
+  });
+});
+
+/** Unplanned work gets its own ad-hoc task, filed under the plan that best fits its skills. */
+const insertAdHocActivity = Effect.fn('activity.insertAdHoc')(function* (
+  actor: Actor,
+  input: Pick<QuickRequestInput, 'skillIds' | 'planId'> & {
+    readonly activityId: ActivityId;
+    readonly title: string;
+  },
+) {
+  const db = yield* Db;
+  const planId = yield* resolveTargetPlanForSkills(
+    actor.tenantId,
+    actor.personId,
+    input.skillIds,
+    input.planId,
+  );
+  yield* db.insert(schema.activity).values({
+    id: input.activityId,
+    tenantId: actor.tenantId,
+    planId,
+    ownerId: actor.personId,
+    title: input.title,
+    origin: 'ad_hoc',
+    taskKind: 'observable_work',
+    status: 'underway',
+  });
+  yield* db.insert(schema.activitySkill).values(
+    input.skillIds.map((skillId, position) => ({
+      tenantId: actor.tenantId,
+      activityId: input.activityId,
+      skillId,
+      position,
+    })),
+  );
+});
+
 /**
  * One-shot feedback request: logs the work and sends the observation request in
  * a single atomic transaction. Removes the two-modal friction for advisors.
@@ -326,34 +419,25 @@ export const requestQuickObservation = Effect.fn('useCase.requestQuickObservatio
     on: input.occurredOn,
     basis,
   });
-  const activityId = ActivityId.generate();
+  const existingActivity = input.activityId
+    ? yield* loadOpenOwnActivity(actor, input.activityId)
+    : undefined;
+  const activityId = existingActivity?.id ?? ActivityId.generate();
   const interactionId = InteractionId.generate();
   const observationId = ObservationId.generate();
   const evidenceId = note.length > 0 ? EvidenceId.generate() : null;
   const dueAt = yield* dueDate(actor.tenantId);
-  const title = input.title?.trim() || INTERACTION_KIND_LABELS[input.kind];
+  const title =
+    existingActivity?.title ?? (input.title?.trim() || INTERACTION_KIND_LABELS[input.kind]);
 
   yield* transactionally(
     Effect.gen(function* () {
-      const plan = yield* currentPlanOf(actor.tenantId, actor.personId);
       const at = yield* now;
-      yield* db.insert(schema.activity).values({
-        id: activityId,
-        tenantId: actor.tenantId,
-        planId: plan?.id ?? null,
-        ownerId: actor.personId,
-        title,
-        origin: 'ad_hoc',
-        status: 'underway',
-      });
-      yield* db.insert(schema.activitySkill).values(
-        input.skillIds.map((skillId, position) => ({
-          tenantId: actor.tenantId,
-          activityId,
-          skillId,
-          position,
-        })),
-      );
+      if (existingActivity) {
+        yield* advanceActivityOnInteraction(actor, existingActivity, at);
+      } else {
+        yield* insertAdHocActivity(actor, { ...input, activityId, title });
+      }
       yield* db.insert(schema.interaction).values({
         id: interactionId,
         tenantId: actor.tenantId,

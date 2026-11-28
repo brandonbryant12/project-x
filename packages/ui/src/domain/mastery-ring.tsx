@@ -61,7 +61,7 @@ export const MasteryRing = ({
   })();
 
   const centerTone = (() => {
-    if (inProgress && held === 0) return 'text-brass-ink';
+    if (inProgress && held === 0) return 'text-primary-ink';
     if (held > 0) return 'text-primary-ink';
     return 'text-ink-3';
   })();
@@ -98,7 +98,7 @@ export const MasteryRing = ({
                 cx={cx}
                 cy={cx}
                 r={spec.r + spec.stroke * 0.95}
-                stroke="var(--color-brass)"
+                stroke="var(--color-medal)"
                 strokeWidth="1.25"
                 strokeOpacity="0.85"
                 className="transition-opacity duration-300 ease-standard"
@@ -120,7 +120,7 @@ export const MasteryRing = ({
               cx={cx}
               cy={cx}
               r={spec.r}
-              stroke="var(--color-brass)"
+              stroke="var(--color-tier-strategic)"
               strokeWidth={spec.stroke}
               strokeLinecap="round"
               strokeDasharray={`${brassLen.toFixed(2)} ${circ.toFixed(2)}`}
@@ -134,7 +134,7 @@ export const MasteryRing = ({
       {centerText ? (
         <span
           className={cn(
-            'absolute font-mono leading-none font-semibold tabular transition-colors duration-200',
+            'absolute font-sans leading-none font-semibold tabular transition-colors duration-180',
             spec.font,
             centerTone,
           )}

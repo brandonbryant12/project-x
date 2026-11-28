@@ -5,18 +5,18 @@ import {
   DueLabel,
   EmptyState,
   PersonAvatar,
+  SegmentedControl,
+  SegmentedItem,
   StatusPill,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from '@repo/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { MessageSquarePlusIcon } from 'lucide-react';
+import { MessageSquarePlusIcon, SendIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Page, PageHeader, SkillChip } from '@/components/page.tsx';
+import { Page, PageHeader } from '@/components/page.tsx';
+import { useLogDialog } from '@/components/shell/log-dialog-context.tsx';
 import { formatDate } from '@/lib/format.ts';
 import { OBSERVATION_STATUS } from '@/lib/lifecycle-presentation.ts';
+import { useSession } from '@/lib/session.ts';
 
 export type InboxTab = 'requests' | 'drafts' | 'signed' | 'mine';
 
@@ -41,6 +41,7 @@ const Row = ({
   const open = () => void navigate({ to: '/observations/$id', params: { id: item.id } });
   const isActionable =
     perspective === 'observer' && (item.status === 'requested' || item.status === 'drafting');
+
   return (
     <li>
       <div
@@ -54,33 +55,35 @@ const Row = ({
             open();
           }
         }}
-        className="flex w-full cursor-pointer flex-wrap items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-sunken/70 focus-visible:bg-sunken focus-visible:outline-none md:px-5"
+        className="flex w-full cursor-pointer flex-wrap items-center gap-3.5 px-4 py-4 text-left transition-[background-color] duration-150 hover:bg-sunken/70 focus-visible:bg-sunken focus-visible:outline-none md:px-5"
       >
         <PersonAvatar person={person} size="md" />
         <span className="grid min-w-0 flex-1 gap-1">
           <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <span className="text-ui font-semibold text-ink">
+            <span className="text-body font-semibold text-ink">
               {perspective === 'subject' ? `Asked ${person.displayName}` : person.displayName}
             </span>
-            {item.status === 'signed' || item.status === 'under_review' ? (
-              <span className="text-meta text-ink-3 tabular">
+            {item.status === 'signed' ? (
+              <span className="text-sm text-ink-3 tabular">
                 Published {formatDate(item.updatedAt)}
               </span>
             ) : (
               <DueLabel dueAt={item.dueAt} />
             )}
           </span>
-          <span className="truncate text-ui text-ink-2">
+          <span className="truncate text-body text-ink-2">
             {item.activityTitle} · {formatDate(item.occurredOn)}
           </span>
           {item.evidencePreview ? (
-            <span className="line-clamp-1 text-meta text-ink-3">“{item.evidencePreview}”</span>
+            <span className="line-clamp-1 text-sm text-ink-3">"{item.evidencePreview}"</span>
           ) : null}
-          <span className="mt-1 flex flex-wrap items-center gap-1.5">
-            {item.skills.map((s) => (
-              <SkillChip key={s.id} name={s.name} />
-            ))}
-            {perspective === 'subject' || item.status === 'drafting' ? (
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-3">
+            {item.skills.length > 0 ? (
+              <span>{item.skills.map((s) => s.name).join(' · ')}</span>
+            ) : null}
+            {perspective === 'subject' ||
+            item.status === 'drafting' ||
+            item.status === 'returned' ? (
               <StatusPill {...OBSERVATION_STATUS[item.status]} />
             ) : null}
           </span>
@@ -110,8 +113,8 @@ const Group = ({
   readonly perspective: 'observer' | 'subject';
 }) =>
   items.length === 0 ? null : (
-    <section className="grid gap-2">
-      {label ? <h2 className="text-meta font-semibold text-ink-3 uppercase">{label}</h2> : null}
+    <section className="grid gap-2.5">
+      {label ? <h2 className="font-display text-heading font-semibold text-ink">{label}</h2> : null}
       <Card>
         <ul className="divide-y divide-line">
           {items.map((item) => (
@@ -129,7 +132,7 @@ const ByUrgency = ({ items }: { readonly items: ReadonlyArray<InboxItem> }) => {
   return (
     <div className="grid gap-6">
       <Group
-        label={soon.length > 0 && later.length > 0 ? 'Due this week' : undefined}
+        label={soon.length > 0 && later.length > 0 ? 'Closing this week' : undefined}
         items={soon}
         perspective="observer"
       />
@@ -159,6 +162,68 @@ const useRowKeys = () => {
   return ref;
 };
 
+const InboxTabPanel = ({
+  tab,
+  inbox,
+  canObserve,
+  onAskForFeedback,
+}: {
+  readonly tab: InboxTab;
+  readonly inbox: InboxView;
+  readonly canObserve: boolean;
+  readonly onAskForFeedback: () => void;
+}) => {
+  if (tab === 'requests') {
+    if (inbox.requests.length > 0) return <ByUrgency items={inbox.requests} />;
+    return (
+      <EmptyState
+        title="You are all caught up"
+        action={
+          canObserve ? (
+            <Button variant="primary" size="sm" asChild>
+              <Link to="/observations/new">
+                <MessageSquarePlusIcon /> Give feedback
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="primary" size="sm" onClick={onAskForFeedback}>
+              <SendIcon /> Ask for feedback
+            </Button>
+          )
+        }
+      >
+        No feedback requests are waiting on you right now. If you watched someone handle a great
+        client conversation, you can share feedback directly.
+      </EmptyState>
+    );
+  }
+  if (tab === 'drafts') {
+    if (inbox.drafts.length > 0) return <Group items={inbox.drafts} perspective="observer" />;
+    return (
+      <EmptyState>
+        No saved drafts. Feedback you save for later appears here until you publish it.
+      </EmptyState>
+    );
+  }
+  if (tab === 'mine') {
+    if (inbox.mine.length > 0) return <Group items={inbox.mine} perspective="subject" />;
+    return (
+      <EmptyState
+        action={
+          <Button variant="secondary" size="sm" onClick={onAskForFeedback}>
+            <SendIcon /> Ask for feedback
+          </Button>
+        }
+      >
+        No open requests sent by you. After real client work, ask a coach or leader to observe and
+        share feedback.
+      </EmptyState>
+    );
+  }
+  if (inbox.signed.length > 0) return <Group items={inbox.signed} perspective="observer" />;
+  return <EmptyState>Published observations appear here once signed.</EmptyState>;
+};
+
 export const InboxScreen = ({
   inbox,
   tab,
@@ -168,6 +233,8 @@ export const InboxScreen = ({
   readonly tab: InboxTab;
   readonly onTab: (tab: InboxTab) => void;
 }) => {
+  const session = useSession();
+  const log = useLogDialog();
   const ref = useRowKeys();
   const counts = {
     requests: inbox.requests.length,
@@ -175,77 +242,57 @@ export const InboxScreen = ({
     signed: inbox.signed.length,
     mine: inbox.mine.length,
   };
+
   return (
     <Page width="reading">
-      <PageHeader
-        title="Feedback requests"
-        description="Respond to advisors asking for feedback, finish saved drafts, or check requests you sent."
-        actions={
-          <Button variant="primary" asChild>
-            <Link to="/observations/new">
-              <MessageSquarePlusIcon /> Give feedback
-            </Link>
-          </Button>
-        }
-      />
-      <div ref={ref}>
-        <Tabs value={tab} onValueChange={(v) => onTab(v as InboxTab)}>
-          <TabsList className="mb-6">
-            <TabsTrigger value="requests">
-              Waiting on you{counts.requests ? ` · ${counts.requests}` : ''}
-            </TabsTrigger>
-            <TabsTrigger value="drafts">
-              Drafts{counts.drafts ? ` · ${counts.drafts}` : ''}
-            </TabsTrigger>
-            <TabsTrigger value="mine">
-              Sent by you{counts.mine ? ` · ${counts.mine}` : ''}
-            </TabsTrigger>
-            <TabsTrigger value="signed">Published</TabsTrigger>
-          </TabsList>
-          <TabsContent value="requests">
-            {inbox.requests.length > 0 ? (
-              <ByUrgency items={inbox.requests} />
+      <div className="grid gap-6">
+        <PageHeader
+          title="Feedback"
+          description="Respond to advisors asking for feedback, finish saved drafts, or follow up on requests you sent."
+          actions={
+            session.relations.canObserve ? (
+              <Button variant="primary" asChild>
+                <Link to="/observations/new">
+                  <MessageSquarePlusIcon /> Give feedback
+                </Link>
+              </Button>
             ) : (
-              <EmptyState
-                action={
-                  <Button variant="primary" size="sm" asChild>
-                    <Link to="/observations/new">
-                      <MessageSquarePlusIcon /> Give feedback
-                    </Link>
-                  </Button>
-                }
-              >
-                You’re all caught up. If you watched someone handle a great client conversation, you
-                can share feedback directly.
-              </EmptyState>
-            )}
-          </TabsContent>
-          <TabsContent value="drafts">
-            {inbox.drafts.length > 0 ? (
-              <Group items={inbox.drafts} perspective="observer" />
-            ) : (
-              <EmptyState>
-                No saved drafts. Feedback you save for later appears here until you publish it.
-              </EmptyState>
-            )}
-          </TabsContent>
-          <TabsContent value="mine">
-            {inbox.mine.length > 0 ? (
-              <Group items={inbox.mine} perspective="subject" />
-            ) : (
-              <EmptyState>
-                No open requests. After a client meeting, click Ask for feedback in the top bar.
-              </EmptyState>
-            )}
-          </TabsContent>
-          <TabsContent value="signed">
-            {inbox.signed.length > 0 ? (
-              <Group items={inbox.signed} perspective="observer" />
-            ) : (
-              <EmptyState>Feedback you publish appears here.</EmptyState>
-            )}
-          </TabsContent>
-        </Tabs>
+              <Button variant="primary" onClick={() => log.show()}>
+                <SendIcon /> Ask for feedback
+              </Button>
+            )
+          }
+        />
+
+        <div ref={ref} className="grid gap-6">
+          <SegmentedControl
+            type="single"
+            value={tab}
+            onValueChange={(v) => v && onTab(v as InboxTab)}
+            aria-label="Feedback filter"
+            className="flex-wrap justify-self-start"
+          >
+            <SegmentedItem value="requests">
+              Waiting on you{counts.requests ? ` (${counts.requests})` : ''}
+            </SegmentedItem>
+            <SegmentedItem value="drafts">
+              Drafts{counts.drafts ? ` (${counts.drafts})` : ''}
+            </SegmentedItem>
+            <SegmentedItem value="mine">
+              Sent by you{counts.mine ? ` (${counts.mine})` : ''}
+            </SegmentedItem>
+            <SegmentedItem value="signed">
+              Published{counts.signed ? ` (${counts.signed})` : ''}
+            </SegmentedItem>
+          </SegmentedControl>
+
+          <InboxTabPanel
+            tab={tab}
+            inbox={inbox}
+            canObserve={session.relations.canObserve}
+            onAskForFeedback={() => log.show()}
+          />
+        </div>
       </div>
     </Page>
   );

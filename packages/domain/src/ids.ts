@@ -190,11 +190,23 @@ export const NotificationId = withGenerator(
 );
 export type NotificationId = typeof NotificationId.Type;
 
-export const DomainEventId = withGenerator(
-  'dev',
-  Schema.String.pipe(Schema.check(idPattern('dev')), Schema.brand('DomainEventId')),
+export const AttributeId = withGenerator(
+  'atr',
+  Schema.String.pipe(Schema.check(idPattern('atr')), Schema.brand('AttributeId')),
 );
-export type DomainEventId = typeof DomainEventId.Type;
+export type AttributeId = typeof AttributeId.Type;
+
+export const PlanKpiId = withGenerator(
+  'kpi',
+  Schema.String.pipe(Schema.check(idPattern('kpi')), Schema.brand('PlanKpiId')),
+);
+export type PlanKpiId = typeof PlanKpiId.Type;
+
+export const KpiCheckpointId = withGenerator(
+  'kcp',
+  Schema.String.pipe(Schema.check(idPattern('kcp')), Schema.brand('KpiCheckpointId')),
+);
+export type KpiCheckpointId = typeof KpiCheckpointId.Type;
 
 /** Calendar date as `YYYY-MM-DD`. Lexicographic order equals chronological order. */
 export const IsoDate = Schema.String.pipe(

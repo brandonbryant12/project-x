@@ -58,17 +58,28 @@ const routesFor = async (
   const get = (path: string) => getJson(api, `/api${path}`);
   const routes: Array<[string, string]> = [
     ['home', '/'],
-    ['development', '/development'],
-    ['inbox', '/inbox'],
+    ['plans', '/plans'],
+    ['plan-new', '/plans/new'],
+    ['feedback', '/feedback'],
     ['profile', `/people/${personId}`],
-    ['skills', '/catalog/skills'],
-    ['skill', '/catalog/skills/client-discovery'],
+    ['skills', '/skills'],
+    ['skill', '/skills/client-discovery'],
     ['people', '/people'],
-    ['team', '/team'],
     ['coaching', '/coaching'],
     ['observe-new', '/observations/new'],
     ['settings', '/settings'],
   ];
+  // One plan per tier the persona holds, so each tier's layout gets looked at.
+  const development = await get('/development');
+  const seenTiers = new Set<string>();
+  for (const plan of development.activePlans ?? []) {
+    if (seenTiers.has(plan.tier)) continue;
+    seenTiers.add(plan.tier);
+    routes.push([`plan-${plan.tier.replaceAll('_', '-')}`, `/plans/${plan.id}`]);
+  }
+  const attributes = await get('/catalog/attributes');
+  const attribute = attributes[0];
+  if (attribute) routes.push(['attribute', `/attributes/${attribute.slug}`]);
   const inbox = await get('/observations/inbox');
   const first = inbox.requests?.[0] ?? inbox.drafts?.[0] ?? inbox.mine?.[0] ?? inbox.signed?.[0];
   if (first) routes.push(['observation', `/observations/${first.id}`]);
@@ -78,10 +89,16 @@ const routesFor = async (
   // Oversight screens only for the grants that may open them.
   const grants: ReadonlyArray<string> = (await get('/session')).grants ?? [];
   const has = (g: string) => grants.includes(g);
-  if (has('tenant_admin') || has('compliance_reviewer')) {
-    routes.push(['admin-ai-usage', '/admin/ai-usage'], ['admin-audit', '/admin/audit']);
+  if (has('tenant_admin')) {
+    routes.push(
+      ['program-ai-usage', '/program?tab=ai-usage'],
+      ['program-audit', '/program?tab=audit'],
+    );
   }
-  if (has('tenant_admin') || has('program_owner')) routes.push(['adoption', '/adoption']);
+  if (has('tenant_admin') || has('program_owner')) {
+    routes.push(['program-adoption', '/program?tab=adoption']);
+  }
+  if (has('tenant_admin')) routes.push(['program-policy', '/program?tab=policy']);
   return routeFilter ? routes.filter(([name]) => routeFilter.includes(name)) : routes;
 };
 

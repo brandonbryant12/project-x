@@ -1,6 +1,7 @@
-import { EngagementId, EngagementLifecycle, IsoDate, PlanId, PlanLifecycle } from '@repo/domain';
+import { EngagementId, EngagementLifecycle, IsoDate, PlanId, PlanTier } from '@repo/domain';
 import { Schema } from 'effect';
-import { Instant, PersonSummary, ProgressView, SkillRef } from './common.ts';
+import { AttributeProgressView, Instant, PersonSummary, ProgressView, SkillRef } from './common.ts';
+import { PlanCardSummary, PlanKpiSummary, PlanTryNextTime } from './development.ts';
 import { EligibleObserverSummary } from './observations.ts';
 
 export const QueueItem = Schema.Struct({
@@ -12,6 +13,7 @@ export const QueueItem = Schema.Struct({
     'accept_engagement',
     'request_observation',
     'held_evidence',
+    'kpi_checkin_due',
   ]),
   id: Schema.String,
   title: Schema.String,
@@ -51,29 +53,31 @@ export const ObserveSuggestion = Schema.Struct({
   href: Schema.String,
 });
 
-/** Home has three parts: waiting on you, your plan (with the next step), and recently. */
+export const HomeKpiHighlight = Schema.Struct({
+  ...PlanKpiSummary.fields,
+  planId: PlanId,
+  planTitle: Schema.String,
+  planTier: PlanTier,
+});
+export type HomeKpiHighlight = typeof HomeKpiHighlight.Type;
+
+/** Home Command Center: waiting on you, active plans across all 3 tiers, KPI momentum, and recently. */
 export const HomeView = Schema.Struct({
   firstName: Schema.String,
   needsYou: Schema.Array(QueueItem),
   needsYouTotal: Schema.Number,
   nextStep: Schema.NullOr(Schema.Struct({ skill: SkillRef, sentence: Schema.String })),
+  tryNextTime: Schema.NullOr(PlanTryNextTime),
   recently: Schema.Array(FeedItem),
-  plan: Schema.NullOr(
-    Schema.Struct({
-      id: PlanId,
-      title: Schema.String,
-      status: PlanLifecycle.Status,
-      periodEnd: IsoDate,
-      focusSkills: Schema.Array(SkillRef),
-      activityCount: Schema.Number,
-      observedCount: Schema.Number,
-    }),
-  ),
+  activePlans: Schema.Array(PlanCardSummary),
+  kpiHighlights: Schema.Array(HomeKpiHighlight),
+  almostUnlockedSkills: Schema.Array(ProgressView),
+  attributes: Schema.Array(AttributeProgressView),
   coaches: Schema.Array(PersonSummary),
   leader: Schema.NullOr(PersonSummary),
   /** Observers: people worth observing this week, at most three. Part of "Waiting on you". */
   toObserve: Schema.Array(ObserveSuggestion),
-  /** Focus skill progress right on Home for visual skill cards. */
+  /** Focus skill progress across active plans. */
   progress: Schema.Array(ProgressView),
   /** People who can observe the current user today (for 1-click feedback requests). */
   eligibleObservers: Schema.Array(EligibleObserverSummary),
@@ -98,13 +102,7 @@ export const CoverageDot = Schema.Struct({
 
 export const SupportRow = Schema.Struct({
   person: PersonSummary,
-  plan: Schema.NullOr(
-    Schema.Struct({
-      id: PlanId,
-      status: PlanLifecycle.Status,
-      focusSkills: Schema.Array(SkillRef),
-    }),
-  ),
+  activePlans: Schema.Array(PlanCardSummary),
   waitingOnYou: Schema.Number,
   lastObservedOn: Schema.NullOr(IsoDate),
   coverage: Schema.Array(CoverageDot),

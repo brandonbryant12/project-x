@@ -7,6 +7,38 @@ import {
   MIN_NARRATIVE_LENGTH,
 } from './index.ts';
 
+type RawTransition = string | { readonly target?: string };
+
+/** State graph of a machine; a guarded event lists its candidate transitions in order. */
+const edgesOf = (lifecycle: (typeof ALL_LIFECYCLES)[number]) => {
+  const states = (lifecycle.machine.config.states ?? {}) as Record<
+    string,
+    { on?: Record<string, RawTransition | ReadonlyArray<RawTransition>> }
+  >;
+  const adj = new Map<string, Set<string>>();
+  for (const [from, def] of Object.entries(states)) {
+    const targets = Object.values(def.on ?? {})
+      .flat()
+      .map((t) => (typeof t === 'string' ? t : (t.target ?? from)).replace(/^\./, ''));
+    adj.set(from, new Set(targets));
+  }
+  return adj;
+};
+
+const reachableFrom = (starts: ReadonlyArray<string>, adj: ReadonlyMap<string, Set<string>>) => {
+  const seen = new Set(starts);
+  const queue = [...starts];
+  for (let cur = queue.shift(); cur !== undefined; cur = queue.shift()) {
+    for (const next of adj.get(cur) ?? []) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return seen;
+};
+
 describe('every lifecycle', () => {
   for (const lifecycle of ALL_LIFECYCLES) {
     describe(`${lifecycle.name}`, () => {
@@ -32,6 +64,18 @@ describe('every lifecycle', () => {
           .toSorted();
         expect(finals).toEqual([...lifecycle.terminalStates].toSorted());
       });
+
+      it('reaches every state, and every state can still reach an end (no dead ends)', () => {
+        const adj = edgesOf(lifecycle);
+        const reachable = reachableFrom(lifecycle.initialStates, adj);
+        expect(lifecycle.states.filter((s) => !reachable.has(s))).toEqual([]);
+        if (lifecycle.terminalStates.length === 0) return;
+        const deadEnds = lifecycle.states.filter((state) => {
+          const canReach = reachableFrom([state], adj);
+          return !lifecycle.terminalStates.some((t) => canReach.has(t));
+        });
+        expect(deadEnds).toEqual([]);
+      });
     });
   }
 });
@@ -56,9 +100,6 @@ describe('observation', () => {
     ['returned', 'EXPIRE', 'expired'],
     ['signed', 'VOID', 'voided'],
     ['signed', 'ACKNOWLEDGE', 'signed'],
-    ['signed', 'REQUEST_REVIEW', 'under_review'],
-    ['under_review', 'UPHOLD', 'signed'],
-    ['under_review', 'VOID', 'voided'],
   ] as const)('%s --%s--> %s', (from, type, to) => {
     expect(L.next(from, ready, { type })).toBe(to);
   });
@@ -79,10 +120,9 @@ describe('observation', () => {
     expect(L.next('drafting', { ...ready, privacyHold: true }, { type: 'SIGN' })).toBeNull();
   });
 
-  it('lets the subject acknowledge or contest a signed observation once', () => {
+  it('lets the subject acknowledge a signed observation once', () => {
     const acknowledged = { ...ready, acknowledged: true };
     expect(L.next('signed', acknowledged, { type: 'ACKNOWLEDGE' })).toBeNull();
-    expect(L.next('signed', acknowledged, { type: 'REQUEST_REVIEW' })).toBeNull();
   });
 
   it('lists only the events allowed in a state', () => {

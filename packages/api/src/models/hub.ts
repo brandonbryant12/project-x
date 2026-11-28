@@ -47,5 +47,11 @@ export const AdoptionView = Schema.Struct({
   medianDaysToSign: Schema.NullOr(Schema.Number),
   /** Over the last four weeks: share of requests whose window closed without a signature. */
   expiryRate: Schema.NullOr(Schema.Number),
+  /** Active/paused plans broken down by tier (each cell suppressed below `minimumCell`). */
+  plansByTier: Schema.Struct({
+    point_in_time: Schema.NullOr(Schema.Number),
+    tactical: Schema.NullOr(Schema.Number),
+    strategic: Schema.NullOr(Schema.Number),
+  }),
 });
 export type AdoptionView = typeof AdoptionView.Type;

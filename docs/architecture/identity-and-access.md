@@ -17,7 +17,7 @@ Decisions: [ADR 0006](../adr/0006-identity-entra-roles-and-relationships.md),
    │ users ── member of ──► AD groups               │
    │ AD groups ── assigned ──► app roles            │   capabilities
    │   (Coach, TenantAdmin,                         │──────────────► role_grant
-   │    ComplianceReviewer, ProgramOwner)           │   (dated)
+   │    ProgramOwner)                               │   (dated)
    │ user.manager ─────────────────────────────────│──────────────► reporting_line
    └──────────────────────────────────────────────┘   relationships  (dated)
 
@@ -27,10 +27,10 @@ Decisions: [ADR 0006](../adr/0006-identity-entra-roles-and-relationships.md),
 
 There are two different kinds of authority, and we keep them separate:
 
-| Kind                                            | Examples                                                | Source                                                                      | Stored as                                    |
-| ----------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
-| **Capabilities** (what you are _allowed to be_) | Coach, Tenant admin, Compliance reviewer, Program owner | Entra **app roles**, assigned to AD groups                                  | `role_grant` rows (`valid_from`, `valid_to`) |
-| **Relationships** (who you are _to someone_)    | Leader of, coach of, coachee of                         | Reporting lines from the directory; coaching engagements created in the app | `reporting_line`, `engagement`               |
+| Kind                                            | Examples                           | Source                                                                      | Stored as                                    |
+| ----------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
+| **Capabilities** (what you are _allowed to be_) | Coach, Tenant admin, Program owner | Entra **app roles**, assigned to AD groups                                  | `role_grant` rows (`valid_from`, `valid_to`) |
+| **Relationships** (who you are _to someone_)    | Leader of, coach of, coachee of    | Reporting lines from the directory; coaching engagements created in the app | `reporting_line`, `engagement`               |
 
 "Leader", "team" and "coachee" are **never stored as roles**. A person is a
 leader _because_ someone reports to them on a given date. The same person can
@@ -95,12 +95,11 @@ role. **This mode refuses to start under `NODE_ENV=production`** (enforced in
    `https://<app>/api/auth/entra/callback`) and create a client secret.
 2. Define **app roles** on the application:
 
-| App role value       | Grants in the app                                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Coach`              | May form coaching engagements and observe coachees                                                                                                                        |
-| `TenantAdmin`        | Releases privacy holds; sees AI usage, the audit trail, and levels but not narratives                                                                                     |
-| `ComplianceReviewer` | Resolves escalated evidence; the only role that voids or upholds observations; may read narratives outside a relationship, and each read is audited; sees the audit trail |
-| `ProgramOwner`       | Sees the adoption view: aggregates only, no names (ADR 0021).                                                                                                             |
+| App role value | Grants in the app                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Coach`        | May form coaching engagements and observe coachees                                                                                                              |
+| `TenantAdmin`  | Releases privacy holds and resolves escalations; voids observations (never about their own work); sees AI usage, the audit trail, and levels but not narratives |
+| `ProgramOwner` | Sees the adoption view: aggregates only, no names (ADR 0021).                                                                                                   |
 
 3. On the **enterprise application**, assign each app role to the AD
    **groups** that should hold it, for example `GRP-Coaching-Coaches` → `Coach`.

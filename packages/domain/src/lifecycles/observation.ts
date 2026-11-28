@@ -32,8 +32,6 @@ export type ObservationEvent =
   | { readonly type: 'WITHDRAW' }
   | { readonly type: 'EXPIRE' }
   | { readonly type: 'ACKNOWLEDGE' }
-  | { readonly type: 'REQUEST_REVIEW' }
-  | { readonly type: 'UPHOLD' }
   | { readonly type: 'VOID' };
 
 const observationMachine = setup({
@@ -74,16 +72,13 @@ const observationMachine = setup({
     returned: {
       on: { RESUBMIT: 'requested', WITHDRAW: 'withdrawn', EXPIRE: 'expired' },
     },
-    // The subject can acknowledge it, or ask for a review if they think it is wrong.
-    // Credit stands during a review; only VOID reverses it.
+    // The subject acknowledges it once; only VOID (a tenant admin) reverses its credit.
     signed: {
       on: {
         ACKNOWLEDGE: { target: 'signed', guard: 'notAcknowledged' },
-        REQUEST_REVIEW: { target: 'under_review', guard: 'notAcknowledged' },
         VOID: 'voided',
       },
     },
-    under_review: { on: { UPHOLD: 'signed', VOID: 'voided' } },
     declined: { type: 'final' },
     withdrawn: { type: 'final' },
     expired: { type: 'final' },
@@ -99,7 +94,6 @@ export const ObservationLifecycle = defineLifecycle({
     'drafting',
     'returned',
     'signed',
-    'under_review',
     'declined',
     'withdrawn',
     'expired',
@@ -115,8 +109,6 @@ export const ObservationLifecycle = defineLifecycle({
     'WITHDRAW',
     'EXPIRE',
     'ACKNOWLEDGE',
-    'REQUEST_REVIEW',
-    'UPHOLD',
     'VOID',
   ],
   initialStates: ['requested', 'drafting'],

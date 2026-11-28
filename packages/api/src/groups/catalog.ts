@@ -1,15 +1,20 @@
-import { SkillDomain, SkillId } from '@repo/domain';
+import { AttributeCategory, AttributeId, SkillDomain, SkillId } from '@repo/domain';
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authenticated } from '../auth.ts';
 import { Conflict, Forbidden, NotFound, Unprocessable } from '../errors.ts';
 import {
   AddSkillResourceInput,
+  AttributeCard,
+  AttributeDetail,
+  AuthorAttributeInput,
   AuthorSkillInput,
   CatalogInsights,
+  PlanBlueprint,
   SkillCard,
   SkillDetail,
   TemplateCard,
+  UpdateAttributeInput,
   UpdateSkillInput,
 } from '../models/index.ts';
 
@@ -48,6 +53,32 @@ export class CatalogGroup extends HttpApiGroup.make('catalog')
       params: { id: SkillId, resourceId: Schema.String },
       success: SkillDetail,
       error: [Forbidden, NotFound],
+    }),
+    HttpApiEndpoint.get('attributes', '/attributes', {
+      query: {
+        q: Schema.optional(Schema.String),
+        category: Schema.optional(AttributeCategory),
+      },
+      success: Schema.Array(AttributeCard),
+    }),
+    HttpApiEndpoint.get('attribute', '/attributes/:slug', {
+      params: { slug: Schema.String },
+      success: AttributeDetail,
+      error: NotFound,
+    }),
+    HttpApiEndpoint.post('createAttribute', '/attributes', {
+      payload: AuthorAttributeInput,
+      success: AttributeDetail,
+      error: [Forbidden, Conflict, Unprocessable],
+    }),
+    HttpApiEndpoint.patch('updateAttribute', '/attributes/:id', {
+      params: { id: AttributeId },
+      payload: UpdateAttributeInput,
+      success: AttributeDetail,
+      error: [Forbidden, NotFound, Unprocessable],
+    }),
+    HttpApiEndpoint.get('planBlueprints', '/plan-blueprints', {
+      success: Schema.Array(PlanBlueprint),
     }),
     HttpApiEndpoint.get('templates', '/activity-templates', {
       query: { q: Schema.optional(Schema.String) },

@@ -36,7 +36,6 @@ const HR_FILE = [
   row('Sam Rivera', 'Senior Practice Coach', 'Practice Development', 'Rhea Castillo'),
   // HR moves Jordan under Sam: both hold the coach grant.
   row('Jordan Blake', 'Practice Coach', 'Practice Development', 'Sam Rivera', '', 'Hartford'),
-  row('Nina Patel', 'Compliance Principal', 'Compliance', 'Rhea Castillo'),
   // Maya moves from Leo's branch to Priya's.
   row('Maya Chen', 'Financial Advisor', 'Advisory', 'Priya Raman', 'Financial advisor'),
   // Daniel's manager is not in the file: his current line is kept.
@@ -210,7 +209,7 @@ layer(ScenarioLayer, { timeout: 60_000 })('directory import and exceptions', (it
           .select()
           .from(schema.personPosition)
           .where(isNull(schema.personPosition.validTo));
-        assert.lengthOf(positions, 13);
+        assert.lengthOf(positions, 12);
 
         const coachToCoach = applied.exceptions.find((e) => e.kind === 'coach_reports_to_coach');
         assert.isDefined(coachToCoach);

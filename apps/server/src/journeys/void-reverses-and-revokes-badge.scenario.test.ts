@@ -9,7 +9,7 @@ import { seedWorld } from '../scripts/seed-world.ts';
 import { ScenarioLayer, atScenarioTime, signInAs } from '../test/harness.ts';
 
 /**
- * Journey: compliance voids a signed observation that completed a badge.
+ * Journey: a tenant admin voids a signed observation that completed a badge.
  * Protects I2 (only voiding writes reversals; credit agrees with its
  * observation) and I3 (the ledger is append-only): the void appends one
  * reversal per credit, revokes the badge that observation completed, and
@@ -41,16 +41,16 @@ layer(ScenarioLayer, { timeout: 60_000 })('void reverses credit and revokes the 
       const voidedCredits = ledgerBefore.filter((c) => c.observationId === triggering);
       assert.isAbove(voidedCredits.length, 0);
 
-      // A tenant admin without the compliance grant cannot void.
-      yield* signInAs('Rhea Castillo');
-      const asAdmin = yield* api.observations.get({ params: { id: triggering } });
-      assert.notInclude(asAdmin.actions, 'VOID');
+      // The subject cannot void their own observation; only a tenant admin can.
+      yield* signInAs('Maya Chen');
+      const asSubject = yield* api.observations.get({ params: { id: triggering } });
+      assert.notInclude(asSubject.actions, 'VOID');
       const refused = yield* api.observations
         .transition({ params: { id: triggering }, payload: { event: 'VOID', note: 'duplicate' } })
         .pipe(Effect.flip);
       assert.strictEqual(refused._tag, 'Forbidden');
 
-      yield* signInAs('Nina Patel');
+      yield* signInAs('Rhea Castillo');
       const voided = yield* api.observations.transition({
         params: { id: triggering },
         payload: { event: 'VOID', note: 'Recorded against the wrong meeting.' },

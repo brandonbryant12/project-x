@@ -6,12 +6,12 @@ rules every table follows. The code lives in `packages/db/src/schema/`.
 
 ## 1. Three kinds of table
 
-| Kind                  | Examples                                                                                                                       | Mutability              | Rules                                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Directory mirrors** | `person`, `reporting_line`, `role_grant`, `person_position`                                                                    | Synced from Entra or HR | Effective-dated (`valid_from`, `valid_to`). Never edited by product flows. History is kept so eligibility can be evaluated _as of_ any date.                                    |
-| **Workflow entities** | `plan`, `activity`, `observation`, `engagement`, `evidence`                                                                    | Current state changes   | One `status` column, constrained to the lifecycle's states. A `version` integer for optimistic concurrency. Every transition also writes `audit_event` in the same transaction. |
-| **Facts and ledgers** | `credit_entry`, `audit_event`, `domain_event`, `advisory_check`, `advisory_disposition`, `badge_award`, `observer_designation` | **Append-only**         | Never `UPDATE`d to erase history; corrections are new rows that point at the old ones. Denormalized on purpose: each row explains itself without joins to mutable data.         |
-| **Operational**       | `session`, `notification`, `notification_preference`                                                                           | Plumbing                | Hold no content and explain nothing to an auditor. Deleted 90 days after last use (`operational` class). A `notification` row's status changes only in the dispatcher.          |
+| Kind                  | Examples                                                                                                       | Mutability              | Rules                                                                                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Directory mirrors** | `person`, `reporting_line`, `role_grant`, `person_position`                                                    | Synced from Entra or HR | Effective-dated (`valid_from`, `valid_to`). Never edited by product flows. History is kept so eligibility can be evaluated _as of_ any date.                                    |
+| **Workflow entities** | `plan`, `activity`, `observation`, `engagement`, `evidence`                                                    | Current state changes   | One `status` column, constrained to the lifecycle's states. A `version` integer for optimistic concurrency. Every transition also writes `audit_event` in the same transaction. |
+| **Facts and ledgers** | `credit_entry`, `audit_event`, `advisory_check`, `advisory_disposition`, `badge_award`, `observer_designation` | **Append-only**         | Never `UPDATE`d to erase history; corrections are new rows that point at the old ones. Denormalized on purpose: each row explains itself without joins to mutable data.         |
+| **Operational**       | `session`, `notification`, `notification_preference`                                                           | Plumbing                | Hold no content and explain nothing to an auditor. Deleted 90 days after last use (`operational` class). A `notification` row's status changes only in the dispatcher.          |
 
 `observer_designation` is a fact with one permitted change: it may be ended
 early, once, by setting `ended_on` (enforced by a trigger).
@@ -60,13 +60,9 @@ Do not mix kinds. If a workflow entity needs history, the history belongs in
     for example to find indicators that are never ticked.
 - **Content is separate from facts.**
   - Free text (reflections, narratives, notes) lives in a small
-    number of columns. `packages/db/src/retention.ts` gives every table a
-    retention class and lists every free-text column, and
-    `packages/db/src/retention.test.ts` fails if a new one is unclassified.
-    The periods are provisional until compliance answers question D2. Purge
-    jobs are _planned_.
+    number of columns.
   - Facts such as levels, modes and dates never depend on that text, so
-    purging text never breaks the audit trail.
+    removing text never breaks the audit trail.
 - **No client PII.** The only client-related field is an opaque `client_ref`
   (ADR 0012).
 - **Names.**
@@ -85,7 +81,7 @@ Do not mix kinds. If a workflow entity needs history, the history belongs in
 tenant ─┬─ business_function
         ├─ job_family
         ├─ person ─┬─ reporting_line (manager → report, dated)
-        │          ├─ role_grant (coach | tenant_admin | compliance_reviewer | program_owner, dated)
+        │          ├─ role_grant (coach | tenant_admin | program_owner, dated)
         │          ├─ person_position (job family, title, function, dated)
         │          ├─ notification_preference (email or off, weekly digest)
         │          └─ session
@@ -103,15 +99,13 @@ tenant ─┬─ business_function
         ├─ badge_award       (awarded/revoked; receipt snapshot)
         ├─ advisory_check    (one AI evaluation: digests, probabilities, thresholds, effect, rationale)
         ├─ notification      (outbox: one message to one person, no free text)
-        ├─ audit_event       (append-only: who, what, from → to, why, under which policy)
-        └─ domain_event      (append-only zero-PII @alchemy.run/domain fact journal, global_seq + stream_seq)
+        └─ audit_event       (append-only: who, what, from → to, why, under which policy)
 ```
 
 ## 4. State of the newer tables
 
 | Table                                                      | Schema | Behavior                                                                                                          |
 | ---------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
-| `domain_event`                                             | Built  | Append-only `@alchemy.run/domain` fact journal (ADR 0023), written atomically inside core write transactions      |
 | `skill.resources`                                          | Built  | Level-up playbook resources attached per skill/level via the Catalog Studio (ADR 0024)                            |
 | `observer_designation`, `observation.basis_designation_id` | Built  | Built (`designated-observer-signs`); the web app hides it behind `FEATURE_DESIGNATED_OBSERVERS`, off by default   |
 | `notification_preference`                                  | Built  | Built                                                                                                             |
@@ -132,7 +126,7 @@ Designed, not built:
 3. Is every relationship that needs integrity a foreign key, not an array?
 4. Is every status column constrained to its lifecycle?
 5. Does each new index correspond to a real query?
-6. Does each free-text column have a retention class? Can it hold PII?
+6. Can each free-text column hold PII? If so, is it screened?
 7. Can an auditor explain every row in 2032 without the code from 2026?
 8. Pre-launch migrations stay squashed to two files (`init` generated from
    `packages/db/src/schema/` + `integrity` for triggers and exclusion

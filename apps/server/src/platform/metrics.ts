@@ -23,11 +23,6 @@ export const httpRequestDurationMs = Metric.histogram('http_server_request_durat
   boundaries: LATENCY_BUCKETS_MS,
 });
 
-export const domainEventsTotal = Metric.counter('coaching_domain_events_total', {
-  description: 'Immutable @alchemy.run/domain fact events appended to domain_event.',
-  incremental: true,
-});
-
 export const advisoryChecksTotal = Metric.counter('coaching_advisory_checks_total', {
   description:
     'Advisory AI privacy checks executed, grouped by question set, provider, and result.',
@@ -81,9 +76,6 @@ export const recordHttpRequest = (
     ),
   ]).pipe(Effect.asVoid);
 };
-
-export const recordDomainEvent = (aggregate: string, eventTag: string): Effect.Effect<void> =>
-  Metric.update(Metric.withAttributes(domainEventsTotal, { aggregate, event_tag: eventTag }), 1);
 
 export const recordAdvisoryCheck = (input: {
   readonly questionSet: string;

@@ -9,10 +9,10 @@ export interface PersonLike {
 }
 
 const SIZES = {
-  xs: 'size-6 text-[10px]',
-  sm: 'size-8 text-meta',
-  md: 'size-10 text-ui',
-  lg: 'size-[72px] text-h2',
+  xs: 'size-6 text-xs',
+  sm: 'size-8 text-sm',
+  md: 'size-10 text-body',
+  lg: 'size-[72px] text-heading',
 };
 
 export const PersonAvatar = ({
@@ -51,9 +51,9 @@ export const PersonChip = ({
   <span className={cn('inline-flex min-w-0 items-center gap-2.5', className)}>
     <PersonAvatar person={person} size={size} />
     <span className="flex min-w-0 flex-col">
-      <span className="truncate text-ui font-medium text-ink">{person.displayName}</span>
+      <span className="truncate text-body font-medium text-ink">{person.displayName}</span>
       {(subtitle ?? person.title) ? (
-        <span className="truncate text-meta text-ink-3">{subtitle ?? person.title}</span>
+        <span className="truncate text-sm text-ink-3">{subtitle ?? person.title}</span>
       ) : null}
     </span>
   </span>

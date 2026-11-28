@@ -6,36 +6,34 @@ import {
   Unprocessable,
   type Actor,
   type AddSkillResourceInput,
+  type AuthorAttributeInput,
   type AuthorSkillInput,
+  type UpdateAttributeInput,
   type UpdateSkillInput,
 } from '@repo/api';
 import {
-  PlaybookResourceAttached,
-  PlaybookResourceRemoved,
+  AttributeId,
   SkillId,
   SkillIndicatorId,
-  SkillPublished,
   SkillVersionId,
-  SkillVersionPublished,
   type Level,
   type SkillResource,
   type SkillTier,
 } from '@repo/domain';
 import { Db, schema, transactionally } from '@repo/db';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { randomBytes } from 'node:crypto';
 import { now } from '../../platform/time.ts';
 import { recordAudit } from '../shared/audit.ts';
-import { appendDomainEvents } from '../shared/domain-journal.ts';
-import { buildSkillDetail } from './views.ts';
+import { buildAttributeDetail, buildSkillDetail } from './views.ts';
 
 const requireCatalogAuthor = (actor: Actor) =>
   actor.grants.includes('tenant_admin') || actor.grants.includes('program_owner')
     ? Effect.void
     : Effect.fail(
         new Forbidden({
-          message: 'Only tenant admins and program owners can author skills.',
+          message: 'Only tenant admins and program owners can author catalog items.',
         }),
       );
 
@@ -135,6 +133,7 @@ export const createSkill = Effect.fn('catalog.createSkill')(function* (input: Au
         outcome: input.outcome.trim(),
         tags,
         resources: [],
+        suggestedKpis: [...(input.suggestedKpis ?? [])],
         status: 'published',
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -175,28 +174,6 @@ export const createSkill = Effect.fn('catalog.createSkill')(function* (input: Au
         .set({ currentVersionId: versionId })
         .where(eq(schema.skill.id, skillId));
 
-      yield* appendDomainEvents(actor.tenantId, [
-        {
-          aggregate: 'SkillCatalog',
-          aggregateId: skillId,
-          event: new SkillPublished({
-            tenantId: actor.tenantId,
-            slug,
-            name: input.name.trim(),
-            domain: input.domain,
-            tier: input.tier,
-            summary: input.summary.trim(),
-            outcome: input.outcome.trim(),
-            tags,
-            version: 1,
-            levels: ordered.map((l) => ({
-              level: l.level,
-              summary: l.summary.trim(),
-              indicators: l.indicators.map((t) => t.trim()),
-            })),
-          }),
-        },
-      ]);
       yield* recordAudit(actor, {
         entityType: 'skill',
         entityId: skillId,
@@ -288,6 +265,7 @@ export const updateSkill = Effect.fn('catalog.updateSkill')(function* (
           summary: input.summary.trim(),
           outcome: input.outcome.trim(),
           tags,
+          ...(input.suggestedKpis !== undefined && { suggestedKpis: [...input.suggestedKpis] }),
           currentVersionId: nextVersionId,
           version: skill.version + 1,
           updatedAt: timestamp,
@@ -295,29 +273,6 @@ export const updateSkill = Effect.fn('catalog.updateSkill')(function* (
         .where(eq(schema.skill.id, skill.id));
 
       if (nextVersionNumber && input.levels) {
-        yield* appendDomainEvents(actor.tenantId, [
-          {
-            aggregate: 'SkillCatalog',
-            aggregateId: skill.id,
-            event: new SkillVersionPublished({
-              tenantId: actor.tenantId,
-              slug: skill.slug,
-              name: input.name.trim(),
-              domain: input.domain,
-              tier: input.tier,
-              summary: input.summary.trim(),
-              outcome: input.outcome.trim(),
-              tags,
-              version: nextVersionNumber,
-              levels: input.levels.map((l) => ({
-                level: l.level,
-                summary: l.summary.trim(),
-                indicators: l.indicators.map((t) => t.trim()),
-              })),
-              changeNote: input.changeNote?.trim() || 'Updated in Skill Catalog Studio',
-            }),
-          },
-        ]);
       }
       yield* recordAudit(actor, {
         entityType: 'skill',
@@ -371,13 +326,6 @@ export const addSkillResource = Effect.fn('catalog.addResource')(function* (
           updatedAt: timestamp,
         })
         .where(eq(schema.skill.id, skill.id));
-      yield* appendDomainEvents(actor.tenantId, [
-        {
-          aggregate: 'SkillCatalog',
-          aggregateId: skill.id,
-          event: new PlaybookResourceAttached({ tenantId: actor.tenantId, resource }),
-        },
-      ]);
       yield* recordAudit(actor, {
         entityType: 'skill',
         entityId: skill.id,
@@ -421,13 +369,6 @@ export const removeSkillResource = Effect.fn('catalog.removeResource')(function*
           updatedAt: timestamp,
         })
         .where(eq(schema.skill.id, skill.id));
-      yield* appendDomainEvents(actor.tenantId, [
-        {
-          aggregate: 'SkillCatalog',
-          aggregateId: skill.id,
-          event: new PlaybookResourceRemoved({ tenantId: actor.tenantId, resourceId }),
-        },
-      ]);
       yield* recordAudit(actor, {
         entityType: 'skill',
         entityId: skill.id,
@@ -438,4 +379,183 @@ export const removeSkillResource = Effect.fn('catalog.removeResource')(function*
   );
 
   return yield* buildSkillDetail(skill.slug);
+});
+
+/** `POST /catalog/attributes`: author and publish a new Attribute grouping multiple skills. */
+export const createAttribute = Effect.fn('catalog.createAttribute')(function* (
+  input: AuthorAttributeInput,
+) {
+  const actor = yield* CurrentActor;
+  yield* requireCatalogAuthor(actor);
+  const db = yield* Db;
+
+  const slug = input.slug?.trim() || slugify(input.name);
+  if (slug.length < 2) {
+    return yield* Effect.fail(
+      new Unprocessable({
+        message: 'Attribute name must contain letters or numbers.',
+        field: 'name',
+      }),
+    );
+  }
+  const [existing] = yield* db
+    .select({ id: schema.attribute.id })
+    .from(schema.attribute)
+    .where(and(eq(schema.attribute.tenantId, actor.tenantId), eq(schema.attribute.slug, slug)));
+  if (existing) {
+    return yield* Effect.fail(
+      new Conflict({ message: `An attribute with slug "${slug}" already exists.` }),
+    );
+  }
+
+  const skillIds = input.skills.map((s) => s.skillId);
+  if (new Set(skillIds).size !== skillIds.length) {
+    return yield* Effect.fail(
+      new Unprocessable({
+        message: 'Each skill can be listed once per attribute.',
+        field: 'skills',
+      }),
+    );
+  }
+  const published = yield* db
+    .select({ id: schema.skill.id })
+    .from(schema.skill)
+    .where(
+      and(
+        eq(schema.skill.tenantId, actor.tenantId),
+        eq(schema.skill.status, 'published'),
+        inArray(schema.skill.id, skillIds),
+      ),
+    );
+  if (published.length !== skillIds.length) {
+    return yield* Effect.fail(
+      new Unprocessable({ message: 'Choose skills from the published catalog.', field: 'skills' }),
+    );
+  }
+
+  const id = AttributeId.generate();
+  const timestamp = yield* now;
+  const existingAttrs = yield* db
+    .select({ id: schema.attribute.id })
+    .from(schema.attribute)
+    .where(eq(schema.attribute.tenantId, actor.tenantId));
+
+  yield* transactionally(
+    Effect.gen(function* () {
+      yield* db.insert(schema.attribute).values({
+        id,
+        tenantId: actor.tenantId,
+        slug,
+        name: input.name.trim(),
+        summary: input.summary.trim(),
+        category: input.category,
+        targetRoles: input.targetRoles.map((r) => r.trim()).filter(Boolean),
+        recommendedKpis: [...(input.recommendedKpis ?? [])],
+        status: 'published',
+        position: existingAttrs.length,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+      yield* db.insert(schema.attributeSkill).values(
+        input.skills.map((s, position) => ({
+          tenantId: actor.tenantId,
+          attributeId: id,
+          skillId: s.skillId,
+          weight: s.weight ?? 2,
+          expectedLevel: s.expectedLevel ?? 3,
+          position,
+        })),
+      );
+      yield* recordAudit(actor, {
+        entityType: 'attribute',
+        entityId: id,
+        event: 'PUBLISH',
+        to: 'published',
+        data: { slug, skillCount: skillIds.length },
+      });
+    }),
+  );
+
+  return yield* buildAttributeDetail(slug).pipe(
+    Effect.catchTag('NotFound', () => Effect.die('invariant: created attribute missing')),
+  );
+});
+
+/** `PATCH /catalog/attributes/:id`: update Attribute metadata and constituent skills. */
+export const updateAttribute = Effect.fn('catalog.updateAttribute')(function* (
+  id: AttributeId,
+  input: UpdateAttributeInput,
+) {
+  const actor = yield* CurrentActor;
+  yield* requireCatalogAuthor(actor);
+  const db = yield* Db;
+  const [attr] = yield* db
+    .select()
+    .from(schema.attribute)
+    .where(and(eq(schema.attribute.tenantId, actor.tenantId), eq(schema.attribute.id, id)));
+  if (!attr) return yield* Effect.fail(new NotFound({ entity: 'attribute', id }));
+
+  const skillIds = input.skills.map((s) => s.skillId);
+  if (new Set(skillIds).size !== skillIds.length) {
+    return yield* Effect.fail(
+      new Unprocessable({
+        message: 'Each skill can be listed once per attribute.',
+        field: 'skills',
+      }),
+    );
+  }
+  const published = yield* db
+    .select({ id: schema.skill.id })
+    .from(schema.skill)
+    .where(
+      and(
+        eq(schema.skill.tenantId, actor.tenantId),
+        eq(schema.skill.status, 'published'),
+        inArray(schema.skill.id, skillIds),
+      ),
+    );
+  if (published.length !== skillIds.length) {
+    return yield* Effect.fail(
+      new Unprocessable({ message: 'Choose skills from the published catalog.', field: 'skills' }),
+    );
+  }
+
+  const timestamp = yield* now;
+  yield* transactionally(
+    Effect.gen(function* () {
+      yield* db
+        .update(schema.attribute)
+        .set({
+          name: input.name.trim(),
+          category: input.category,
+          summary: input.summary.trim(),
+          targetRoles: input.targetRoles.map((r) => r.trim()).filter(Boolean),
+          ...(input.recommendedKpis !== undefined && {
+            recommendedKpis: [...input.recommendedKpis],
+          }),
+          version: attr.version + 1,
+          updatedAt: timestamp,
+        })
+        .where(eq(schema.attribute.id, attr.id));
+      yield* db.delete(schema.attributeSkill).where(eq(schema.attributeSkill.attributeId, attr.id));
+      yield* db.insert(schema.attributeSkill).values(
+        input.skills.map((s, position) => ({
+          tenantId: actor.tenantId,
+          attributeId: attr.id,
+          skillId: s.skillId,
+          weight: s.weight ?? 2,
+          expectedLevel: s.expectedLevel ?? 3,
+          position,
+        })),
+      );
+      yield* recordAudit(actor, {
+        entityType: 'attribute',
+        entityId: attr.id,
+        event: 'UPDATED',
+        data: { skillCount: skillIds.length },
+      });
+    }),
+  );
+
+  return yield* buildAttributeDetail(attr.slug);
 });

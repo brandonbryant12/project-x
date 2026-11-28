@@ -6,7 +6,7 @@
 
 ## observation
 
-States: `requested`, `drafting`, `returned`, `signed`, `under_review`, `declined`, `withdrawn`, `expired`, `voided` · terminal: `declined`, `withdrawn`, `expired`, `voided`
+States: `requested`, `drafting`, `returned`, `signed`, `declined`, `withdrawn`, `expired`, `voided` · terminal: `declined`, `withdrawn`, `expired`, `voided`
 
 ```mermaid
 stateDiagram-v2
@@ -30,10 +30,7 @@ stateDiagram-v2
   returned --> withdrawn : WITHDRAW (human)
   returned --> expired : EXPIRE (system)
   signed --> signed : ACKNOWLEDGE [notAcknowledged] (human)
-  signed --> under_review : REQUEST_REVIEW [notAcknowledged] (human)
   signed --> voided : VOID (human)
-  under_review --> signed : UPHOLD (human)
-  under_review --> voided : VOID (human)
   declined --> [*]
   withdrawn --> [*]
   expired --> [*]
@@ -93,7 +90,7 @@ stateDiagram-v2
 
 ## activity
 
-States: `planned`, `underway`, `done`, `canceled`, `expired` · terminal: `done`, `canceled`, `expired`
+States: `planned`, `underway`, `done`, `canceled`, `expired` · terminal: `canceled`, `expired`
 
 ```mermaid
 stateDiagram-v2
@@ -101,12 +98,13 @@ stateDiagram-v2
   [*] --> planned
   [*] --> underway
   planned --> underway : LOG_INTERACTION (system)
+  planned --> done : COMPLETE (human)
   planned --> canceled : CANCEL (human)
   planned --> expired : EXPIRE (system)
   underway --> underway : LOG_INTERACTION (system)
   underway --> done : COMPLETE (human)
   underway --> canceled : CANCEL (human)
-  done --> [*]
+  done --> done : REOPEN
   canceled --> [*]
   expired --> [*]
 ```

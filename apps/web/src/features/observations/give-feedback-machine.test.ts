@@ -9,6 +9,7 @@ const skillA: SkillRef = {
   slug: 'client-discovery',
   name: 'Client discovery',
   domain: 'client_discovery',
+  primaryAttribute: null,
 };
 
 const skillB: SkillRef = {
@@ -16,6 +17,7 @@ const skillB: SkillRef = {
   slug: 'behavioral-coaching',
   name: 'Behavioral coaching',
   domain: 'behavioral_coaching',
+  primaryAttribute: null,
 };
 
 const target: ObserveTarget = {

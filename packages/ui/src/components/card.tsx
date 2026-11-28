@@ -13,11 +13,11 @@ export const CardHeader = ({ className, ...props }: React.ComponentProps<'div'>)
 );
 
 export const CardTitle = ({ className, ...props }: React.ComponentProps<'h3'>) => (
-  <h3 className={cn('text-h2 font-semibold text-ink', className)} {...props} />
+  <h3 className={cn('font-display text-heading font-semibold text-ink', className)} {...props} />
 );
 
 export const CardDescription = ({ className, ...props }: React.ComponentProps<'p'>) => (
-  <p className={cn('text-ui text-ink-2', className)} {...props} />
+  <p className={cn('text-body text-ink-2', className)} {...props} />
 );
 
 export const CardContent = ({ className, ...props }: React.ComponentProps<'div'>) => (
@@ -26,16 +26,22 @@ export const CardContent = ({ className, ...props }: React.ComponentProps<'div'>
 
 export const CardFooter = ({ className, ...props }: React.ComponentProps<'div'>) => (
   <div
-    className={cn('flex items-center justify-end gap-2 border-t border-line px-5 py-3', className)}
+    className={cn(
+      'flex items-center justify-end gap-2 border-t border-line px-5 py-3.5',
+      className,
+    )}
     {...props}
   />
 );
 
-/** Editorial folio section label with quiet hairline cadence. */
+/**
+ * Clean sentence-case section heading. Zero uppercase eyebrows or mono kickers
+ * (gemini-frontend-design compliance).
+ */
 export const SectionLabel = ({ className, ...props }: React.ComponentProps<'h2'>) => (
   <h2
     className={cn(
-      'font-mono text-[11px] font-medium tracking-[0.09em] text-ink-3 uppercase',
+      'font-display text-heading font-semibold tracking-[-0.015em] text-ink',
       className,
     )}
     {...props}

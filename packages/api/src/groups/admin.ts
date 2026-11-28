@@ -10,7 +10,7 @@ import {
   UpdateTenantPolicyInput,
 } from '../models/index.ts';
 
-/** Tenant admins and compliance reviewers. Every read here is itself audited (ADR 0015). */
+/** Tenant admins. Every read here is itself audited (ADR 0015). */
 export class AdminGroup extends HttpApiGroup.make('admin')
   .add(
     HttpApiEndpoint.get('aiUsage', '/admin/ai-usage', {

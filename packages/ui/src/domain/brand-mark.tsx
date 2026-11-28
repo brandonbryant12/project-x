@@ -1,9 +1,7 @@
-import type * as React from 'react';
 import { cn } from '../lib/cn.ts';
 
 /**
- * CatalystArc — minimal brass arc cue used sparingly on real coaching moments
- * ("Try next time", editorial captions) echoing the logo's brass closing arc.
+ * CatalystArc — crisp Cobalt arc cue for coaching prompts and receipts.
  */
 export const CatalystArc = ({
   size = 14,
@@ -18,25 +16,23 @@ export const CatalystArc = ({
     width={size}
     height={size}
     fill="none"
-    className={cn('shrink-0 text-brass', className)}
+    className={cn('shrink-0 text-primary', className)}
   >
-    <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.6" />
+    <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.75" />
     <path
       d="M 8 2.5 A 5.5 5.5 0 0 1 13.5 8"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth="2"
       strokeLinecap="round"
     />
   </svg>
 );
 
-const MARK_PX = { xs: 18, sm: 23, md: 28, lg: 36 } as const;
+const MARK_PX = { xs: 18, sm: 24, md: 30, lg: 38 } as const;
 
 /**
- * CatalystMark — the Closing Mastery Ring:
- * an open `C` arc in pine ink (coaching craft) closing toward completion with
- * a single warm brass arc (the catalyst observation that unlocks mastery).
- * Every skill ring in the app shares this exact geometry.
+ * CatalystMark — Daylight Studio geometric closing arc in Cobalt with a crisp
+ * catalyst dot representing the observed moment that unlocks mastery.
  */
 export const CatalystMark = ({
   size = 'sm',
@@ -51,7 +47,7 @@ export const CatalystMark = ({
 }) => {
   const px = MARK_PX[size];
   const strokePrimary = tone === 'brand' ? 'var(--color-primary)' : 'currentColor';
-  const strokeBrass = tone === 'brand' ? 'var(--color-brass)' : 'currentColor';
+  const fillAccent = tone === 'brand' ? 'var(--color-tier-strategic)' : 'currentColor';
   return (
     <svg
       viewBox="0 0 24 24"
@@ -63,49 +59,32 @@ export const CatalystMark = ({
       aria-hidden={label ? undefined : true}
       className={cn('shrink-0', className)}
     >
-      {/* Open C mastery ring in pine ink */}
       <path
-        d="M 16.8 5.4 A 8 8 0 1 0 19.6 14.4"
+        d="M 17.2 5.4 A 8.2 8.2 0 1 0 19.6 15.2"
         stroke={strokePrimary}
-        strokeWidth="2.2"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
-      {/* Brass catalyst closing arc — glides subtly closer on brand hover */}
-      <path
-        d="M 19.3 8.5 A 8 8 0 0 1 20 11.4"
-        stroke={strokeBrass}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        className="origin-center transition-transform duration-300 ease-settle group-hover/brand:rotate-[10deg]"
+      <circle
+        cx="19.5"
+        cy="9.5"
+        r="2.2"
+        fill={fillAccent}
+        className="origin-center transition-transform duration-200 ease-settle group-hover/brand:scale-115"
       />
     </svg>
   );
 };
 
 const LOCKUP_SIZES = {
-  sm: {
-    mark: 'sm' as const,
-    gap: 'gap-2',
-    coaching: 'text-[15.5px]',
-    catalyst: 'text-[18px]',
-  },
-  md: {
-    mark: 'md' as const,
-    gap: 'gap-2.5',
-    coaching: 'text-[18px]',
-    catalyst: 'text-[21px]',
-  },
-  lg: {
-    mark: 'lg' as const,
-    gap: 'gap-3',
-    coaching: 'text-[21px]',
-    catalyst: 'text-[24.5px]',
-  },
+  sm: { mark: 'sm' as const, gap: 'gap-2.5', text: 'text-[17px]' },
+  md: { mark: 'md' as const, gap: 'gap-3', text: 'text-[20px]' },
+  lg: { mark: 'lg' as const, gap: 'gap-3.5', text: 'text-[24px]' },
 } as const;
 
 /**
- * BrandLockup — compact Closing Mastery Ring + `Coaching` (Geist semibold)
- * paired with `Catalyst` (optical Newsreader italic in pine ink).
+ * BrandLockup — crisp Cobalt mark paired with single-family Plus Jakarta Sans
+ * bold wordmark (zero serif italic split, zero uppercase micro-tagline).
  */
 export const BrandLockup = ({
   size = 'sm',
@@ -121,25 +100,10 @@ export const BrandLockup = ({
     <span className={cn('inline-flex items-center whitespace-nowrap', s.gap, className)}>
       <CatalystMark size={s.mark} />
       <span className="inline-flex flex-col leading-none">
-        <span className="inline-flex items-baseline gap-[0.24em]">
-          <span className={cn('font-sans font-semibold tracking-[-0.025em] text-ink', s.coaching)}>
-            Coaching
-          </span>
-          <span
-            className={cn(
-              'font-serif font-normal tracking-[-0.01em] text-primary-ink italic',
-              s.catalyst,
-            )}
-            style={{ fontOpticalSizing: 'auto' } as React.CSSProperties}
-          >
-            Catalyst
-          </span>
+        <span className={cn('font-display font-bold tracking-[-0.025em] text-ink', s.text)}>
+          Coaching <span className="text-primary">Catalyst</span>
         </span>
-        {tagline ? (
-          <span className="mt-1 font-mono text-[10px] tracking-[0.12em] text-ink-3 uppercase">
-            {tagline}
-          </span>
-        ) : null}
+        {tagline ? <span className="mt-1 text-sm font-normal text-ink-3">{tagline}</span> : null}
       </span>
     </span>
   );

@@ -14,7 +14,7 @@ export const TabsList = ({ className, ...props }: React.ComponentProps<typeof T.
 export const TabsTrigger = ({ className, ...props }: React.ComponentProps<typeof T.Trigger>) => (
   <T.Trigger
     className={cn(
-      '-mb-px inline-flex h-10 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 text-ui font-medium text-ink-3 transition-[color,border-color] duration-150 ease-standard hover:text-ink data-[state=active]:border-primary data-[state=active]:text-ink',
+      '-mb-px inline-flex h-10 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3.5 text-body font-medium text-ink-3 transition-[color,border-color] duration-180 ease-standard hover:text-ink data-[state=active]:border-primary data-[state=active]:text-ink',
       className,
     )}
     {...props}

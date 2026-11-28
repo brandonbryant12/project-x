@@ -4,13 +4,19 @@ import { Effect } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { apiErrorsOnly } from '../../http/api-errors.ts';
 import {
-  addActivity,
   activityEvent,
+  addActivity,
+  addPlanKpi,
   createPlan,
+  deletePlanKpi,
+  loadPlan,
   logInteraction,
   planEvent,
+  recordKpiCheckpoint,
   reviseEvidence,
+  updateActivity,
   updatePlan,
+  updatePlanKpi,
 } from './use-cases.ts';
 import {
   buildDevelopmentView,
@@ -23,6 +29,16 @@ const planView = (planId: PlanId) =>
   Effect.gen(function* () {
     const actor = yield* CurrentActor;
     return yield* buildPlanView(actor, planId);
+  });
+
+const visiblePlanView = (planId: PlanId) =>
+  Effect.gen(function* () {
+    const actor = yield* CurrentActor;
+    const plan = yield* loadPlan(planId);
+    if (!(yield* canViewDevelopmentOf(actor, plan.ownerId))) {
+      return yield* Effect.fail(new NotFound({ entity: 'plan', id: planId }));
+    }
+    return yield* buildPlanView(actor, plan.id);
   });
 
 const interactionView = (id: Parameters<typeof buildInteractionView>[1]) =>
@@ -52,6 +68,7 @@ export const DevelopmentHandlers = HttpApiBuilder.group(Api, 'development', (han
         return yield* buildDevelopmentView(actor, params.id);
       }).pipe(apiErrorsOnly),
     )
+    .handle('getPlan', ({ params }) => visiblePlanView(params.id).pipe(apiErrorsOnly))
     .handle('createPlan', ({ payload }) =>
       createPlan(payload).pipe(Effect.flatMap(planView), apiErrorsOnly),
     )
@@ -64,12 +81,40 @@ export const DevelopmentHandlers = HttpApiBuilder.group(Api, 'development', (han
     .handle('addActivity', ({ params, payload }) =>
       addActivity(params.id, payload).pipe(Effect.andThen(planView(params.id)), apiErrorsOnly),
     )
+    .handle('updateActivity', ({ params, payload }) =>
+      Effect.gen(function* () {
+        const planId = yield* updateActivity(params.id, payload);
+        if (!planId) return yield* Effect.fail(new NotFound({ entity: 'plan', id: 'none' }));
+        return yield* planView(planId);
+      }).pipe(apiErrorsOnly),
+    )
     .handle('activityEvent', ({ params, payload }) =>
       Effect.gen(function* () {
         const planId = yield* activityEvent(params.id, payload.event);
         if (!planId) return yield* Effect.fail(new NotFound({ entity: 'plan', id: 'none' }));
         return yield* planView(planId);
       }).pipe(apiErrorsOnly),
+    )
+    .handle('addKpi', ({ params, payload }) =>
+      addPlanKpi(params.id, payload).pipe(Effect.andThen(planView(params.id)), apiErrorsOnly),
+    )
+    .handle('updateKpi', ({ params, payload }) =>
+      updatePlanKpi(params.id, params.kpiId, payload).pipe(
+        Effect.andThen(planView(params.id)),
+        apiErrorsOnly,
+      ),
+    )
+    .handle('deleteKpi', ({ params }) =>
+      deletePlanKpi(params.id, params.kpiId).pipe(
+        Effect.andThen(planView(params.id)),
+        apiErrorsOnly,
+      ),
+    )
+    .handle('recordKpiCheckpoint', ({ params, payload }) =>
+      recordKpiCheckpoint(params.id, params.kpiId, payload).pipe(
+        Effect.andThen(planView(params.id)),
+        apiErrorsOnly,
+      ),
     )
     .handle('logInteraction', ({ payload }) =>
       logInteraction(payload).pipe(Effect.flatMap(interactionView), apiErrorsOnly),

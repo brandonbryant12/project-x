@@ -1,13 +1,15 @@
-import type { Actor, ProgressView } from '@repo/api';
+import type { Actor, AttributeProgressView, ProgressView } from '@repo/api';
 import {
   BADGE_LEVELS,
   BadgeAwardId,
   DEFAULT_BADGE_CRITERIA,
   LEVEL_NAMES,
   SCORING_POLICY_VERSION,
+  evaluateAttributeProgress,
   evaluateBadge,
   nextBadgeLevel,
   nextStepSentence,
+  type AttributeId,
   type BadgeCriteriaConfig,
   type BadgeLevel,
   type CreditFact,
@@ -20,11 +22,13 @@ import {
   type TenantId,
 } from '@repo/domain';
 import { Db, schema } from '@repo/db';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
-import { now } from '../../platform/time.ts';
+import { now, today } from '../../platform/time.ts';
 import { recordAudit } from './audit.ts';
-import { loadSkills, toSkillRef } from './skills.ts';
+import { loadAttributeSkills } from './catalog-reads.ts';
+import { currentPlanSkillIds } from './plans.ts';
+import { loadSkills, toAttributeRef, toSkillRef } from './skills.ts';
 
 /** Tenant-tuned badge numbers over the fixed structure (ADR 0007). */
 export const tenantCriteria = Effect.fn('tenant.criteria')(function* (tenantId: TenantId) {
@@ -131,11 +135,108 @@ export const progressFor = Effect.fn('progress.for')(function* (
         demonstrations: evaluation.demonstrations,
         criteria: target ? evaluation.criteria : [],
         nextStep: target
-          ? nextStepSentence(evaluation, skill.name)
-          : `You hold every badge for ${skill.name}.`,
+          ? nextStepSentence(evaluation, skill.row.name)
+          : `You hold every badge for ${skill.row.name}.`,
         lastDemonstratedOn: lastOn,
       },
     ];
+  });
+});
+
+/**
+ * Computes derived AttributeProgressView entries for one person across the given
+ * attributes (or all published tenant attributes when `attributeIds` is omitted).
+ * When `includePrivateCredits` is false (public profile view), derives strictly
+ * from public earned badges (no unpublished credits or active-plan leakage).
+ */
+export const attributeProgressFor = Effect.fn('progress.attributes')(function* (
+  tenantId: TenantId,
+  personId: PersonId,
+  options?: {
+    readonly attributeIds?: ReadonlyArray<AttributeId>;
+    readonly includePrivateCredits?: boolean;
+  },
+) {
+  const db = yield* Db;
+  const includePrivate = options?.includePrivateCredits ?? true;
+  const attrConditions = [
+    eq(schema.attribute.tenantId, tenantId),
+    eq(schema.attribute.status, 'published'),
+  ];
+  if (options?.attributeIds) {
+    if (options.attributeIds.length === 0) return [] as Array<AttributeProgressView>;
+    attrConditions.push(inArray(schema.attribute.id, [...options.attributeIds]));
+  }
+  const attributes = yield* db
+    .select()
+    .from(schema.attribute)
+    .where(and(...attrConditions))
+    .orderBy(asc(schema.attribute.position), asc(schema.attribute.name));
+  if (attributes.length === 0) return [] as Array<AttributeProgressView>;
+
+  const attrIds = attributes.map((a) => a.id);
+  const attrSkillMap = yield* loadAttributeSkills(tenantId, attrIds);
+  const allSkillIds = [...new Set([...attrSkillMap.values()].flat().map((s) => s.skillId))];
+
+  const [criteria, badges, creditsBySkill, activeSkills, skills, asOf] = yield* Effect.all([
+    tenantCriteria(tenantId),
+    heldBadges(tenantId, personId),
+    includePrivate
+      ? netCreditsBySkill(tenantId, personId, allSkillIds)
+      : Effect.succeed(new Map<SkillId, Array<CreditRow>>()),
+    includePrivate ? currentPlanSkillIds(tenantId, personId) : Effect.succeed(new Set<SkillId>()),
+    loadSkills(tenantId, allSkillIds),
+    today,
+  ]);
+
+  const allCreditFacts = [...creditsBySkill.entries()].flatMap(([skillId, rows]) =>
+    rows.map((r) => ({ ...toCreditFact(r), skillId })),
+  );
+  const allBadgeFacts = badges
+    .filter((b): b is typeof b & { level: BadgeLevel } => b.level === 2 || b.level === 3)
+    .map((b) => ({ skillId: b.skillId, level: b.level }));
+
+  return attributes.map((attr): AttributeProgressView => {
+    const specs = attrSkillMap.get(attr.id) ?? [];
+    const evaluation = evaluateAttributeProgress({
+      attributeId: attr.id,
+      skills: specs,
+      credits: allCreditFacts,
+      heldBadges: allBadgeFacts,
+      activePlanSkillIds: activeSkills,
+      criteria,
+      asOf,
+    });
+    return {
+      attribute: toAttributeRef(attr),
+      summary: attr.summary,
+      targetRoles: [...attr.targetRoles],
+      readinessScore: evaluation.readinessScore,
+      earnedPoints: evaluation.earnedPoints,
+      maxPoints: evaluation.maxPoints,
+      recentDeltaPoints: evaluation.recentDeltaPoints,
+      averageLevel: evaluation.averageLevel,
+      skillsMastered: evaluation.skillsMastered,
+      skillsInProgress: evaluation.skillsInProgress,
+      totalSkills: evaluation.totalSkills,
+      skills: evaluation.skills.flatMap((s) => {
+        const loaded = skills.get(s.skillId);
+        return loaded
+          ? [
+              {
+                skill: toSkillRef(loaded),
+                expectedLevel: s.expectedLevel,
+                weight: s.weight,
+                heldLevel: s.heldLevel,
+                highestDemonstratedLevel: s.highestDemonstratedLevel,
+                demonstrations: s.demonstrations,
+                skillScore: s.skillScore,
+                inActivePlan: s.inActivePlan,
+              },
+            ]
+          : [];
+      }),
+    };
   });
 });
 

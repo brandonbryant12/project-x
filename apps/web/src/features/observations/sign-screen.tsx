@@ -17,10 +17,10 @@ import {
   DropdownMenuTrigger,
   DueLabel,
   PersonAvatar,
-  StatusPill,
-  toast,
   SegmentedControl,
   SegmentedItem,
+  StatusPill,
+  toast,
 } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -47,20 +47,20 @@ const EDITABLE = new Set(['requested', 'drafting']);
 
 const EarlierObservations = ({ view }: { readonly view: ObservationView }) =>
   view.earlier.length === 0 ? null : (
-    <Collapsible className="rounded-card border border-line">
-      <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between px-4 py-3 text-ui font-medium text-ink-2">
+    <Collapsible className="rounded-card border border-line bg-surface">
+      <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between px-4 py-3 text-body font-medium text-ink-2">
         Earlier observations of these skills
-        <ChevronDownIcon className="size-4 text-ink-3 transition-transform group-data-[state=open]:rotate-180" />
+        <ChevronDownIcon className="size-4 text-ink-3 transition-[transform] duration-180 group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="grid gap-2 border-t border-line px-4 py-3">
           {view.earlier.map((e) => (
-            <li key={`${e.id}-${e.skill.id}`} className="flex items-center gap-2.5 text-ui">
+            <li key={`${e.id}-${e.skill.id}`} className="flex items-center gap-2.5 text-body">
               <PersonAvatar person={e.observer} size="xs" />
               <span className="flex-1 text-ink-2">
                 {e.skill.name} · {levelName(e.level)}
               </span>
-              <span className="text-meta text-ink-3 tabular">{formatDate(e.occurredOn)}</span>
+              <span className="text-sm text-ink-3 tabular">{formatDate(e.occurredOn)}</span>
             </li>
           ))}
         </ul>
@@ -83,17 +83,17 @@ const EditorHeader = ({
 }) => {
   const first = view.subject.displayName.split(' ')[0] ?? view.subject.displayName;
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line px-4 py-3 md:px-6">
-      <Button variant="ghost" size="icon-sm" asChild aria-label="Back to inbox">
-        <Link to="/inbox">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line bg-surface px-4 py-3 md:px-6">
+      <Button variant="ghost" size="icon-sm" asChild aria-label="Back to feedback">
+        <Link to="/feedback">
           <ArrowLeftIcon />
         </Link>
       </Button>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-h2 font-semibold text-ink">
+        <h1 className="truncate font-display text-heading font-semibold text-ink">
           Feedback for {view.subject.displayName}
         </h1>
-        <p className="truncate text-meta text-ink-3">{view.interaction.activityTitle}</p>
+        <p className="truncate text-sm text-ink-3">{view.interaction.activityTitle}</p>
       </div>
       <div className="order-last flex w-full items-center gap-3 pl-11 md:order-none md:w-auto md:pl-0">
         <StatusPill {...OBSERVATION_STATUS[view.status]} />
@@ -101,7 +101,7 @@ const EditorHeader = ({
         <span
           aria-live="polite"
           className={cn(
-            'ml-auto text-meta text-ink-3 md:ml-0 md:min-w-24 md:text-right',
+            'ml-auto text-sm text-ink-3 md:ml-0 md:min-w-24 md:text-right',
             saveProblem && 'text-warning-ink',
           )}
         >
@@ -143,15 +143,15 @@ const EvidencePane = ({
   readonly view: ObservationView;
   readonly desktop: boolean;
 }) => (
-  <aside className="border-line bg-sunken/70 lg:sticky lg:top-14 lg:h-[calc(100dvh-56px-64px)] lg:overflow-y-auto lg:border-r">
+  <aside className="border-line bg-sunken/60 lg:sticky lg:top-14 lg:h-[calc(100dvh-56px-64px)] lg:overflow-y-auto lg:border-r">
     <div className="grid gap-6 px-4 py-5 md:px-6 lg:py-6">
       {desktop ? (
         <EvidenceCard view={view} />
       ) : (
         <Collapsible defaultOpen>
-          <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between text-ui font-medium text-ink">
+          <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between text-body font-medium text-ink">
             What happened
-            <ChevronDownIcon className="size-4 text-ink-3 transition-transform group-data-[state=open]:rotate-180" />
+            <ChevronDownIcon className="size-4 text-ink-3 transition-[transform] duration-180 group-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-4">
             <EvidenceCard view={view} />
@@ -173,7 +173,7 @@ const ModeField = ({
   readonly onChange: (mode: ObservationMode) => void;
 }) => (
   <div className="grid gap-2">
-    <span className="text-ui font-medium text-ink">How do you know?</span>
+    <span className="text-body font-medium text-ink">How did you observe this?</span>
     <SegmentedControl
       type="single"
       value={mode}
@@ -189,7 +189,7 @@ const ModeField = ({
         </SegmentedItem>
       ))}
     </SegmentedControl>
-    <p className="text-meta text-ink-3">
+    <p className="text-sm text-ink-3">
       Only what you saw or reviewed yourself counts as first-hand.
     </p>
   </div>
@@ -209,8 +209,8 @@ const SignBar = ({
   readonly onReview: () => void;
 }) => (
   <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas/95 backdrop-blur lg:bottom-0">
-    <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-4 md:px-6">
-      <p className="flex-1 truncate text-ui text-ink-2">{status}</p>
+    <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 md:px-6">
+      <p className="flex-1 truncate text-body text-ink-2">{status}</p>
       {canReturn ? (
         <Button variant="ghost" onClick={onReturn}>
           Return
@@ -223,7 +223,6 @@ const SignBar = ({
   </div>
 );
 
-/** The observer's editing surface (ux-brief §2.5). */
 const Editor = ({ view }: { readonly view: ObservationView }) => {
   const desktop = useIsDesktop();
   const qc = useQueryClient();
@@ -234,7 +233,7 @@ const Editor = ({ view }: { readonly view: ObservationView }) => {
   const transition = useApiMutation('observations', 'transition', {
     onSuccess: () => {
       setNoteEvent(null);
-      toast.success('Done.');
+      toast.success('Updated.');
     },
   });
   const skills = useQuery(queryOptions('catalog', 'skills', { query: {} }));
@@ -242,7 +241,6 @@ const Editor = ({ view }: { readonly view: ObservationView }) => {
     view.ratings.find((r) => r.skill.id === id)?.skill.name ??
     skills.data?.find((s) => s.id === id)?.name ??
     'Skill';
-  // A skill added in this session has no pinned ladder until the draft saves.
   const levelsOf = (id: string) => view.ratings.find((r) => r.skill.id === id)?.levels ?? [];
   const missing = missingToSign(draft);
   const first = view.subject.displayName.split(' ')[0] ?? view.subject.displayName;
@@ -272,9 +270,9 @@ const Editor = ({ view }: { readonly view: ObservationView }) => {
       {save.kind === 'conflict' ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 border-b border-line bg-warning-soft px-6 py-2.5 text-ui text-warning-ink"
+          className="flex items-center justify-between gap-3 border-b border-line bg-warning-soft px-6 py-2.5 text-body text-warning-ink"
         >
-          This observation changed in another window. Reload to continue; your text above is still
+          This observation changed in another window. Reload to continue; your text below is still
           here to copy.
           <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>
             Reload
@@ -286,8 +284,8 @@ const Editor = ({ view }: { readonly view: ObservationView }) => {
         <div className="px-4 pt-5 pb-28 md:px-6 lg:pt-6 lg:pb-24">
           <div className="mx-auto grid max-w-[640px] gap-6">
             <div className="grid gap-1">
-              <h2 className="font-serif text-h1 font-medium text-ink">Your feedback</h2>
-              <p className="text-ui text-ink-2">
+              <h2 className="font-display text-heading font-semibold text-ink">Your feedback</h2>
+              <p className="text-body text-ink-2">
                 {first} asked for feedback on{' '}
                 {view.requestedSkills.map((s) => s.name).join(' and ') || 'this work'}.
               </p>

@@ -6,9 +6,8 @@ import { defineLifecycle } from './lifecycle.ts';
  *  - screening: the local pre-filter passed; the assistant screen is pending.
  *  - held: suspected client PII. Visible only to its author and admins until the
  *    author revises it or an admin releases it.
- *  - escalated: describes a complaint or a specific recommendation. That is a
- *    matter for compliance, not something to edit away; a compliance reviewer
- *    resolves it.
+ *  - escalated: describes a complaint or a specific recommendation. That is
+ *    not something to edit away; a tenant admin resolves it.
  * Only humans RELEASE or RESOLVE.
  */
 export type EvidenceEvent =

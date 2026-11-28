@@ -1,5 +1,5 @@
 import type { ObservationView } from '@repo/api';
-import { Button, Card, DueLabel, StatusPill, toast } from '@repo/ui';
+import { Button, Card, DueLabel, SectionLabel, StatusPill, toast } from '@repo/ui';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -30,8 +30,6 @@ const statusLine = (view: ObservationView) => {
       return view.signedAt
         ? `Signed by ${view.observer.displayName} on ${formatLongDate(view.signedAt)}.`
         : 'Signed.';
-    case 'under_review':
-      return 'Under review. Credit stands while it is reviewed.';
     case 'declined':
       return `${observer} declined this request.`;
     case 'withdrawn':
@@ -49,111 +47,120 @@ export const ReadView = ({ view }: { readonly view: ObservationView }) => {
   const transition = useApiMutation('observations', 'transition', {
     onSuccess: () => {
       setNoteEvent(null);
-      toast.success('Done.');
+      toast.success('Updated.');
     },
   });
   const simple = view.actions.filter((a): a is keyof typeof SIMPLE_EVENTS => a in SIMPLE_EVENTS);
   const withNote = view.actions.filter((a): a is NoteEvent => a in NOTE_EVENTS);
-  const signed =
-    view.status === 'signed' || view.status === 'under_review' || view.status === 'voided';
+  const signed = view.status === 'signed' || view.status === 'voided';
   const first = view.subject.displayName.split(' ')[0] ?? '';
 
   return (
     <Page width="reading">
-      <div className="mb-6 flex items-center gap-3">
-        <Button variant="ghost" size="icon-sm" asChild aria-label="Back">
-          <Link to={view.viewerRole === 'observer' ? '/inbox' : '/development'}>
-            <ArrowLeftIcon />
+      <div className="grid gap-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/feedback"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 transition-[color] duration-150 hover:text-ink"
+          >
+            <ArrowLeftIcon className="size-4" /> Feedback
           </Link>
-        </Button>
-        <StatusPill {...OBSERVATION_STATUS[view.status]} />
-        {view.status === 'requested' || view.status === 'drafting' || view.status === 'returned' ? (
-          <DueLabel dueAt={view.dueAt} />
-        ) : null}
-      </div>
-      <h1 className="font-serif text-h1 font-medium text-ink md:text-display">
-        {view.interaction.activityTitle}
-      </h1>
-      <p className="mt-2 text-body text-ink-2">{statusLine(view)}</p>
-      <div className="mt-6">
-        <PeopleLine view={view} />
-      </div>
+          <StatusPill {...OBSERVATION_STATUS[view.status]} />
+          {view.status === 'requested' ||
+          view.status === 'drafting' ||
+          view.status === 'returned' ? (
+            <DueLabel dueAt={view.dueAt} />
+          ) : null}
+        </div>
 
-      {view.returnNote && view.status === 'returned' ? (
-        <Card className="mt-6 border-warning/40 bg-warning-soft/40 px-5 py-4">
-          <p className="text-ui text-ink-2">
-            {view.observer.displayName.split(' ')[0]} sent this back with a note:
-          </p>
-          <p className="narrative mt-1 text-ink">“{view.returnNote}”</p>
-        </Card>
-      ) : null}
-      {view.declineReason && view.status === 'declined' ? (
-        <p className="mt-6 text-ui text-ink-2">Reason: {view.declineReason}</p>
-      ) : null}
-
-      {signed ? (
-        <section className="mt-8 grid gap-5 border-t border-line pt-8">
-          <h2 className="text-meta font-medium text-ink-3">
-            What {view.observer.displayName.split(' ')[0]} saw
-          </h2>
-          <div className="grid gap-4">
-            {view.ratings.map((r) => (
-              <RatingRead key={r.skill.id} rating={r} />
-            ))}
+        <header className="grid gap-2">
+          <h1 className="font-display text-display font-bold text-ink">
+            {view.interaction.activityTitle}
+          </h1>
+          <p className="text-body text-ink-2">{statusLine(view)}</p>
+          <div className="pt-2">
+            <PeopleLine view={view} />
           </div>
-          {view.narrativeVisible ? (
-            <figure className="grid gap-3">
-              <blockquote className="narrative border-l-2 border-brass pl-4 text-ink">
-                {view.narrativeSaw}
-              </blockquote>
-              {view.narrativeNext ? (
-                <p className="text-ui text-ink-2">
-                  <span className="font-medium text-ink">Next: </span>
-                  {view.narrativeNext}
+        </header>
+
+        {view.returnNote && view.status === 'returned' ? (
+          <Card className="grid gap-1.5 border-l-[3px] border-l-warning bg-warning-soft/45 px-5 py-4">
+            <p className="text-sm font-medium text-warning-ink">
+              {view.observer.displayName.split(' ')[0]} sent this back with a note
+            </p>
+            <p className="max-w-prose text-body text-ink">"{view.returnNote}"</p>
+          </Card>
+        ) : null}
+
+        {view.declineReason && view.status === 'declined' ? (
+          <p className="text-body text-ink-2">Reason: {view.declineReason}</p>
+        ) : null}
+
+        {signed ? (
+          <section className="grid gap-4">
+            <SectionLabel>What {view.observer.displayName.split(' ')[0]} observed</SectionLabel>
+            <Card className="grid gap-5 p-5 md:p-6">
+              <div className="divide-y divide-line">
+                {view.ratings.map((r) => (
+                  <RatingRead key={r.skill.id} rating={r} />
+                ))}
+              </div>
+              {view.narrativeVisible ? (
+                <figure className="grid gap-3 border-t border-line pt-5">
+                  <blockquote className="max-w-prose border-l-2 border-primary pl-4 text-body text-ink">
+                    {view.narrativeSaw}
+                  </blockquote>
+                  {view.narrativeNext ? (
+                    <p className="max-w-prose text-body text-ink-2">
+                      <span className="font-semibold text-ink">Try next time: </span>
+                      {view.narrativeNext}
+                    </p>
+                  ) : null}
+                  <figcaption className="text-sm text-ink-3">
+                    Observed by {view.observer.displayName}
+                  </figcaption>
+                </figure>
+              ) : (
+                <p className="border-t border-line pt-4 text-body text-ink-3">
+                  Narratives are visible to {first}, their coaches, and their direct leader.
+                </p>
+              )}
+              {view.acknowledgedAt ? (
+                <p className="text-sm text-ink-3 tabular">
+                  {first} acknowledged this on {formatLongDate(view.acknowledgedAt)}.
                 </p>
               ) : null}
-              <figcaption className="text-meta text-ink-3">
-                — {view.observer.displayName}
-              </figcaption>
-            </figure>
-          ) : (
-            <p className="text-ui text-ink-3">
-              Narratives are visible to {first}, their coaches and their direct leader.
-            </p>
-          )}
-          {view.acknowledgedAt ? (
-            <p className="text-meta text-ink-3">
-              {first} acknowledged this on {formatLongDate(view.acknowledgedAt)}.
-            </p>
-          ) : null}
-        </section>
-      ) : null}
+            </Card>
+          </section>
+        ) : null}
 
-      <section className="mt-8 grid gap-5 border-t border-line pt-8">
-        <EvidenceCard view={view} showTitle={false} />
-      </section>
+        <Card className="p-5 md:p-6">
+          <EvidenceCard view={view} showTitle={false} />
+        </Card>
 
-      {simple.length + withNote.length > 0 ? (
-        <div className="mt-8 flex flex-wrap gap-2 border-t border-line pt-6">
-          {simple.map((a) => (
-            <Button
-              key={a}
-              variant={a === 'ACKNOWLEDGE' || a === 'RESUBMIT' ? 'primary' : 'secondary'}
-              disabled={transition.isPending}
-              onClick={() =>
-                transition.mutate({ params: { id: view.id }, payload: { event: a, note: null } })
-              }
-            >
-              {SIMPLE_EVENTS[a]}
-            </Button>
-          ))}
-          {withNote.map((a) => (
-            <Button key={a} variant="ghost" onClick={() => setNoteEvent(a)}>
-              {NOTE_EVENTS[a].label}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+        {simple.length + withNote.length > 0 ? (
+          <div className="flex flex-wrap gap-2 border-t border-line pt-5">
+            {simple.map((a) => (
+              <Button
+                key={a}
+                variant={a === 'ACKNOWLEDGE' || a === 'RESUBMIT' ? 'primary' : 'secondary'}
+                disabled={transition.isPending}
+                onClick={() =>
+                  transition.mutate({ params: { id: view.id }, payload: { event: a, note: null } })
+                }
+              >
+                {SIMPLE_EVENTS[a]}
+              </Button>
+            ))}
+            {withNote.map((a) => (
+              <Button key={a} variant="ghost" onClick={() => setNoteEvent(a)}>
+                {NOTE_EVENTS[a].label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
       <NoteEventDialog
         event={noteEvent}
         pending={transition.isPending}

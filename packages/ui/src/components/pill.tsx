@@ -2,8 +2,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type * as React from 'react';
 import { cn } from '../lib/cn.ts';
 
+/**
+ * Semantic status pill. Per DESIGN.md, reserve pills for genuine semantic
+ * status cells inside data tables or compact interactive controls — never as
+ * decorative category confetti inside cards.
+ */
 export const pillVariants = cva(
-  'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-medium whitespace-nowrap',
+  'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium whitespace-nowrap',
   {
     variants: {
       tone: {
@@ -13,7 +18,11 @@ export const pillVariants = cva(
         warning: 'bg-warning-soft text-warning-ink',
         success: 'bg-success-soft text-success-ink',
         primary: 'bg-primary-soft text-primary-ink',
-        brass: 'bg-brass-soft text-brass-ink',
+        medal: 'bg-medal-soft text-medal-ink',
+        brass: 'bg-medal-soft text-medal-ink',
+        pit: 'bg-tier-pit-soft text-tier-pit-ink',
+        tactical: 'bg-tier-tactical-soft text-tier-tactical-ink',
+        strategic: 'bg-tier-strategic-soft text-tier-strategic-ink',
         outline: 'border border-line bg-surface text-ink-2',
       },
     },
@@ -28,7 +37,11 @@ const dotTone: Record<NonNullable<PillProps['tone']>, string> = {
   warning: 'bg-warning',
   success: 'bg-success',
   primary: 'bg-primary',
-  brass: 'bg-brass',
+  medal: 'bg-medal',
+  brass: 'bg-medal',
+  pit: 'bg-tier-pit',
+  tactical: 'bg-tier-tactical',
+  strategic: 'bg-tier-strategic',
   outline: 'bg-ink-3',
 };
 

@@ -31,8 +31,7 @@ Sign in as any seeded persona from the sign-in page:
 | Leo     | Leader with an observation waiting                     |
 | Sam     | Coach with a plan to agree                             |
 | Aisha   | Returned observation and a reflection held for privacy |
-| Rhea    | Admin: audit trail and AI usage                        |
-| Nina    | Compliance reviewer                                    |
+| Rhea    | Admin: audit trail, AI usage, voiding observations     |
 
 ## Stack
 

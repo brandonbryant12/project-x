@@ -1,4 +1,4 @@
-import { ActivityId, InteractionId, PersonId, PlanId } from '@repo/domain';
+import { ActivityId, InteractionId, PersonId, PlanId, PlanKpiId } from '@repo/domain';
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 import { Authenticated } from '../auth.ts';
@@ -7,12 +7,16 @@ import {
   ActivityEventType,
   AddActivityInput,
   CreatePlanInput,
+  CreatePlanKpiInput,
   DevelopmentView,
   InteractionView,
   LogInteractionInput,
   PlanEventType,
   PlanView,
+  RecordKpiCheckpointInput,
+  UpdateActivityInput,
   UpdatePlanInput,
+  UpdatePlanKpiInput,
 } from '../models/index.ts';
 
 const lifecycleErrors = [NotFound, Forbidden, InvalidTransition, Unprocessable, Conflict] as const;
@@ -25,10 +29,15 @@ export class DevelopmentGroup extends HttpApiGroup.make('development')
       success: DevelopmentView,
       error: NotFound,
     }),
+    HttpApiEndpoint.get('getPlan', '/plans/:id', {
+      params: { id: PlanId },
+      success: PlanView,
+      error: NotFound,
+    }),
     HttpApiEndpoint.post('createPlan', '/plans', {
       payload: CreatePlanInput,
       success: PlanView,
-      error: [Conflict, Unprocessable],
+      error: [Conflict, Unprocessable, NotFound],
     }),
     HttpApiEndpoint.patch('updatePlan', '/plans/:id', {
       params: { id: PlanId },
@@ -48,9 +57,38 @@ export class DevelopmentGroup extends HttpApiGroup.make('development')
       success: PlanView,
       error: lifecycleErrors,
     }),
+    HttpApiEndpoint.patch('updateActivity', '/activities/:id', {
+      params: { id: ActivityId },
+      payload: UpdateActivityInput,
+      success: PlanView,
+      error: lifecycleErrors,
+    }),
     HttpApiEndpoint.post('activityEvent', '/activities/:id/events', {
       params: { id: ActivityId },
       payload: Schema.Struct({ event: ActivityEventType }),
+      success: PlanView,
+      error: lifecycleErrors,
+    }),
+    HttpApiEndpoint.post('addKpi', '/plans/:id/kpis', {
+      params: { id: PlanId },
+      payload: CreatePlanKpiInput,
+      success: PlanView,
+      error: lifecycleErrors,
+    }),
+    HttpApiEndpoint.patch('updateKpi', '/plans/:id/kpis/:kpiId', {
+      params: { id: PlanId, kpiId: PlanKpiId },
+      payload: UpdatePlanKpiInput,
+      success: PlanView,
+      error: lifecycleErrors,
+    }),
+    HttpApiEndpoint.delete('deleteKpi', '/plans/:id/kpis/:kpiId', {
+      params: { id: PlanId, kpiId: PlanKpiId },
+      success: PlanView,
+      error: lifecycleErrors,
+    }),
+    HttpApiEndpoint.post('recordKpiCheckpoint', '/plans/:id/kpis/:kpiId/checkpoints', {
+      params: { id: PlanId, kpiId: PlanKpiId },
+      payload: RecordKpiCheckpointInput,
       success: PlanView,
       error: lifecycleErrors,
     }),

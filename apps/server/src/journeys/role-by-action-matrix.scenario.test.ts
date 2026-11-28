@@ -25,14 +25,7 @@ import { ScenarioLayer, atScenarioTime, signInAs } from '../test/harness.ts';
  */
 const client = HttpApiTest.groups(Api, ['observations', 'admin', 'hub', 'directory']);
 
-const PERSONAS = [
-  'advisor',
-  'coach',
-  'leader',
-  'tenant_admin',
-  'compliance_reviewer',
-  'program_owner',
-] as const;
+const PERSONAS = ['advisor', 'coach', 'leader', 'tenant_admin', 'program_owner'] as const;
 type Persona = (typeof PERSONAS)[number];
 type Outcome = 'allowed' | 'levels only' | string;
 
@@ -41,7 +34,6 @@ const ADDED: ReadonlyArray<{ persona: Persona; name: string; grant: GrantRole | 
   { persona: 'advisor', name: 'Theo Marsh', grant: null },
   { persona: 'coach', name: 'Cara Moss', grant: 'coach' },
   { persona: 'tenant_admin', name: 'Ada Ruiz', grant: 'tenant_admin' },
-  { persona: 'compliance_reviewer', name: 'Cole Ward', grant: 'compliance_reviewer' },
   { persona: 'program_owner', name: 'Pia Lund', grant: 'program_owner' },
 ];
 /** A leader by relationship only (leads Tom, Marcus and Grace; holds no grant). */
@@ -56,23 +48,13 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'NotFound',
     leader: 'NotFound',
     tenant_admin: 'levels only',
-    compliance_reviewer: A,
-    program_owner: 'NotFound',
-  },
-  'uphold an observation under review': {
-    advisor: 'NotFound',
-    coach: 'NotFound',
-    leader: 'NotFound',
-    tenant_admin: 'Forbidden',
-    compliance_reviewer: A,
     program_owner: 'NotFound',
   },
   'void a signed observation': {
     advisor: 'NotFound',
     coach: 'NotFound',
     leader: 'NotFound',
-    tenant_admin: 'Forbidden',
-    compliance_reviewer: A,
+    tenant_admin: A,
     program_owner: 'NotFound',
   },
   'read the audit trail': {
@@ -80,7 +62,6 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'Forbidden',
     leader: 'Forbidden',
     tenant_admin: A,
-    compliance_reviewer: A,
     program_owner: 'Forbidden',
   },
   'read AI usage': {
@@ -88,7 +69,6 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'Forbidden',
     leader: 'Forbidden',
     tenant_admin: A,
-    compliance_reviewer: A,
     program_owner: 'Forbidden',
   },
   'read the adoption view': {
@@ -96,7 +76,6 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'Forbidden',
     leader: 'Forbidden',
     tenant_admin: A,
-    compliance_reviewer: 'Forbidden',
     program_owner: A,
   },
   'run the directory import': {
@@ -104,7 +83,6 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'Forbidden',
     leader: 'Forbidden',
     tenant_admin: A,
-    compliance_reviewer: 'Forbidden',
     program_owner: 'Forbidden',
   },
   'depart a person': {
@@ -112,7 +90,6 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'Forbidden',
     leader: 'Forbidden',
     tenant_admin: A,
-    compliance_reviewer: 'Forbidden',
     program_owner: 'Forbidden',
   },
   'release held evidence': {
@@ -120,7 +97,6 @@ const MATRIX: Readonly<Record<string, Readonly<Record<Persona, Outcome>>>> = {
     coach: 'Forbidden',
     leader: 'Forbidden',
     tenant_admin: A,
-    compliance_reviewer: 'Forbidden',
     program_owner: 'Forbidden',
   },
 };
@@ -184,14 +160,8 @@ layer(ScenarioLayer, { timeout: 120_000 })('role-by-action matrix', (it) => {
             isNull(schema.observation.acknowledgedAt),
           ),
         );
-      assert.isAtLeast(signed.length, 2, 'the seed has signed observations of Maya');
+      assert.isAtLeast(signed.length, 1, 'the seed has signed observations of Maya');
       const voidTarget = signed[0]!.id as ObservationId;
-      const reviewTarget = signed[1]!.id as ObservationId;
-      yield* signInAs('Maya Chen');
-      yield* api.observations.transition({
-        params: { id: reviewTarget },
-        payload: { event: 'REQUEST_REVIEW', note: 'That was a different meeting.' },
-      });
       const [held] = yield* db
         .select({ id: schema.evidence.id })
         .from(schema.evidence)
@@ -206,12 +176,6 @@ layer(ScenarioLayer, { timeout: 120_000 })('role-by-action matrix', (it) => {
             Effect.map((view): Outcome => (view.narrativeVisible ? A : 'levels only')),
             Effect.catch((error) => Effect.succeed<Outcome>(error._tag)),
           ),
-        'uphold an observation under review': outcome(
-          api.observations.transition({
-            params: { id: reviewTarget },
-            payload: { event: 'UPHOLD', note: 'Checked; it stands.' },
-          }),
-        ),
         'void a signed observation': outcome(
           api.observations.transition({
             params: { id: voidTarget },
@@ -262,11 +226,8 @@ layer(ScenarioLayer, { timeout: 120_000 })('role-by-action matrix', (it) => {
       const decided = yield* db
         .select({ id: schema.observation.id, status: schema.observation.status })
         .from(schema.observation)
-        .where(inArray(schema.observation.id, [voidTarget, reviewTarget]));
-      assert.sameDeepMembers(decided, [
-        { id: voidTarget, status: 'voided' },
-        { id: reviewTarget, status: 'signed' },
-      ]);
+        .where(inArray(schema.observation.id, [voidTarget]));
+      assert.sameDeepMembers(decided, [{ id: voidTarget, status: 'voided' }]);
       const [gone] = yield* db.select().from(schema.person).where(eq(schema.person.id, leaver));
       assert.strictEqual(gone?.status, 'departed');
     }),

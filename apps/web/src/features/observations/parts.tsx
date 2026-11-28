@@ -29,6 +29,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  SkillLevelTrack,
   Textarea,
   type PreReadFinding,
 } from '@repo/ui';
@@ -60,29 +61,31 @@ export const EvidenceCard = ({
   return (
     <section className="grid gap-4">
       <div className="grid gap-1">
-        <p className="text-meta text-ink-3">
+        <p className="text-sm text-ink-3 tabular">
           {kindLabel(view.interaction.kind)} · {formatLongDate(view.interaction.occurredOn)}
         </p>
         {showTitle ? (
-          <h2 className="text-h2 font-semibold text-ink">{view.interaction.activityTitle}</h2>
+          <h2 className="font-display text-heading font-semibold text-ink">
+            {view.interaction.activityTitle}
+          </h2>
         ) : null}
-        <p className="text-ui text-ink-2">
+        <p className="text-body text-ink-2">
           {OBSERVATION_MODE_LABELS[view.mode]} · {relationLine(view)}
         </p>
       </div>
       {view.requestNote ? (
-        <figure className="rounded-card border border-line bg-surface px-4 py-3">
-          <figcaption className="mb-1 text-meta text-ink-3">
-            {view.requestedBy.displayName.split(' ')[0]}’s note to you
+        <figure className="border-l-2 border-primary pl-4">
+          <figcaption className="mb-1 text-sm text-ink-3">
+            {view.requestedBy.displayName.split(' ')[0]}'s note to you
           </figcaption>
-          <blockquote className="narrative text-ink">{view.requestNote}</blockquote>
+          <blockquote className="max-w-prose text-body text-ink">{view.requestNote}</blockquote>
         </figure>
       ) : null}
       {evidence ? (
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-meta font-medium text-ink-3">
-              In {view.subject.displayName.split(' ')[0]}’s words
+            <p className="text-sm font-medium text-ink-3">
+              In {view.subject.displayName.split(' ')[0]}'s words
             </p>
             {evidence.status !== 'available' ? (
               <Pill tone={EVIDENCE_STATUS[evidence.status].tone} dot>
@@ -91,16 +94,16 @@ export const EvidenceCard = ({
             ) : null}
           </div>
           {evidence.body ? (
-            <p className="narrative whitespace-pre-line text-ink">{evidence.body}</p>
+            <p className="max-w-prose whitespace-pre-line text-body text-ink">{evidence.body}</p>
           ) : (
             <AssistantNote>
-              {view.subject.displayName.split(' ')[0]}’s description is on hold for a privacy check
-              and isn’t visible yet. They’ve been asked to revise it.
+              {view.subject.displayName.split(' ')[0]}'s description is on hold for a privacy check
+              and is not visible yet. They have been asked to revise it.
             </AssistantNote>
           )}
         </div>
       ) : (
-        <p className="text-ui text-ink-3">
+        <p className="text-body text-ink-3">
           No written account. You started this from what you saw.
         </p>
       )}
@@ -110,11 +113,10 @@ export const EvidenceCard = ({
 
 const PRIVACY_LABEL = {
   hold: 'Held: it may include client details',
-  escalate: 'Sent to compliance',
+  escalate: 'Sent to an admin',
   nudge: 'Possible client details, not held',
 } as const;
 
-/** What the privacy check found, already hedged by the server. Nothing found: nothing to show. */
 const privacyFindings = (advisory: ReadonlyArray<AdvisoryView>): Array<PreReadFinding> =>
   advisory.flatMap((a) =>
     a.status === 'completed' &&
@@ -157,7 +159,7 @@ export const NarrativeEditor = ({
         value={saw}
         onChange={(e) => onSaw(e.target.value)}
         placeholder={`Describe a specific behavior you saw from ${subjectFirstName} and how it landed.`}
-        className="narrative min-h-32"
+        className="min-h-32 text-body"
       />
       {saw.trim().length < MIN_SAW ? (
         <FieldHint className="tabular">
@@ -174,7 +176,7 @@ export const NarrativeEditor = ({
         value={next}
         onChange={(e) => onNext(e.target.value)}
         placeholder="One concrete thing to try next time"
-        className="narrative min-h-20"
+        className="min-h-20 text-body"
       />
     </Field>
   </section>
@@ -193,7 +195,6 @@ export const RatingEditor = ({
   collapseIndicators = false,
 }: {
   readonly skillName: string;
-  /** The pinned skill version's ladder; empty while it loads. */
   readonly levels: ReadonlyArray<SkillLevelDefinition>;
   readonly idPrefix: string;
   readonly draft: DraftRating;
@@ -201,7 +202,6 @@ export const RatingEditor = ({
   readonly onRemove: () => void;
   readonly canRemove: boolean;
   readonly compact: boolean;
-  /** Quick capture keeps the optional indicators one tap away. */
   readonly collapseIndicators?: boolean;
 }) => {
   const current = levels.find((l) => l.level === draft.level);
@@ -223,12 +223,12 @@ export const RatingEditor = ({
         ))
       : null;
   return (
-    <section className="grid gap-4 rounded-card border border-line bg-surface p-4 md:p-5">
+    <section className="grid gap-4 rounded-card border border-line bg-surface p-4 shadow-card md:p-5">
       <header className="flex items-start gap-3">
         <LevelMeter level={draft.level} className="mt-1.5" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-h2 font-semibold text-ink">{skillName}</h3>
-          <p className="text-meta text-ink-3">
+          <h3 className="font-display text-heading font-semibold text-ink">{skillName}</h3>
+          <p className="text-sm text-ink-3">
             {draft.level ? levelName(draft.level) : 'Choose the level you saw'}
           </p>
         </div>
@@ -252,30 +252,30 @@ export const RatingEditor = ({
       />
       {indicators && collapseIndicators ? (
         <Collapsible>
-          <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left text-meta text-ink-3">
+          <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left text-sm text-ink-3">
             <span>
               What you saw at this level · optional
               {draft.indicatorIds.length > 0 ? ` · ${draft.indicatorIds.length} ticked` : ''}
             </span>
-            <ChevronDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+            <ChevronDownIcon className="size-4 transition-[transform] duration-180 group-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent className="grid gap-1">{indicators}</CollapsibleContent>
         </Collapsible>
       ) : null}
       {indicators && !collapseIndicators ? (
         <div className="grid gap-1">
-          <p className="text-meta text-ink-3">What you saw at this level · optional</p>
+          <p className="text-sm text-ink-3">What you saw at this level · optional</p>
           {indicators}
         </div>
       ) : null}
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-ui text-ink-2 md:min-h-0">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-body text-ink-2 md:min-h-0">
         <input
           type="checkbox"
           className="size-4 shrink-0 accent-(--color-primary)"
           checked={!draft.credit}
           onChange={(e) => onChange({ ...draft, credit: !e.target.checked })}
         />
-        Coaching note only (don’t count toward a skill badge)
+        Coaching note only (do not count toward a skill badge)
       </label>
     </section>
   );
@@ -310,7 +310,13 @@ export const AddSkill = ({
                   key={s.id}
                   value={s.name}
                   onSelect={() => {
-                    onAdd({ id: s.id, slug: s.slug, name: s.name, domain: s.domain });
+                    onAdd({
+                      id: s.id,
+                      slug: s.slug,
+                      name: s.name,
+                      domain: s.domain,
+                      primaryAttribute: s.primaryAttribute,
+                    });
                     setOpen(false);
                   }}
                 >
@@ -324,30 +330,30 @@ export const AddSkill = ({
   );
 };
 
-/** A signed or read-only rating. */
+/** A signed or read-only rating rendered with unified SkillLevelTrack. */
 export const RatingRead = ({ rating }: { readonly rating: RatingView }) => {
   const ticked = rating.levels
     .flatMap((l) => l.indicators)
     .filter((i) => rating.indicatorIds.includes(i.id));
+  const summary = rating.level
+    ? `${levelName(rating.level)}${rating.credit ? '' : ' · Feedback only'}`
+    : 'No level selected';
   return (
-    <div className="flex items-start gap-3">
-      <LevelMeter level={rating.level} className="mt-1 h-5 w-9 justify-center" />
-      <div className="grid gap-1">
-        <p className="text-ui font-medium text-ink">{rating.skill.name}</p>
-        <p className="text-meta text-ink-3">
-          {rating.level ? levelName(rating.level) : 'No level'}
-          {rating.credit ? '' : ' · feedback only'}
-        </p>
-        {ticked.length > 0 ? (
-          <ul className="mt-1 grid gap-1">
-            {ticked.map((i) => (
-              <li key={i.id} className="text-ui text-ink-2">
-                {i.text}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+    <div className="grid gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="grid gap-2">
+        <p className="text-body font-semibold text-ink">{rating.skill.name}</p>
+        <SkillLevelTrack currentLevel={rating.level ?? 0} progressLabel={summary} />
       </div>
+      {ticked.length > 0 ? (
+        <ul className="grid gap-1.5">
+          {ticked.map((i) => (
+            <li key={i.id} className="flex gap-2.5 text-body text-ink-2">
+              <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary" />
+              <span>{i.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 };

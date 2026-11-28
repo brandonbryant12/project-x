@@ -54,6 +54,7 @@ const baseView = (version = 1, narrativeSaw = ''): ObservationView => ({
       slug: 'client-discovery',
       name: 'Client discovery',
       domain: 'client_discovery',
+      primaryAttribute: null,
     },
   ],
   ratings: [],

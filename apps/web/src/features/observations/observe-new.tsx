@@ -5,8 +5,11 @@ import {
   MIN_NARRATIVE_LENGTH,
   OBSERVATION_MODES,
   OBSERVE_WINDOW_DAYS,
+  PLAN_TIER_LABELS,
+  type ActivityId,
   type InteractionKind,
   type ObservationMode,
+  type PlanId,
 } from '@repo/domain';
 import {
   AssistantNote,
@@ -21,7 +24,9 @@ import {
   Label,
   NativeSelect,
   PersonAvatar,
-  Pill,
+  SectionLabel,
+  SegmentedControl,
+  SegmentedItem,
   Textarea,
   toast,
 } from '@repo/ui';
@@ -51,18 +56,12 @@ import {
 import { AddSkill, RatingEditor } from './parts.tsx';
 
 const MODE_LABELS: Record<ObservationMode, string> = {
-  saw_it: 'I saw it live',
-  reviewed_work: 'I reviewed a recording / work',
+  saw_it: 'Saw it live',
+  reviewed_work: 'Reviewed recording or work',
   discussed: 'We debriefed it',
 };
 
-const WHEN: ReadonlyArray<readonly [When, string]> = [
-  ['today', 'Today'],
-  ['yesterday', 'Yesterday'],
-  ['earlier', 'Earlier'],
-];
-
-const Chip = ({
+const SkillToggle = ({
   on,
   onClick,
   children,
@@ -76,36 +75,28 @@ const Chip = ({
     aria-pressed={on}
     onClick={onClick}
     className={cn(
-      'inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-full border px-3.5 text-left text-ui transition-colors md:min-h-9',
+      'inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-full border px-3.5 text-left text-body transition-[background-color,border-color,color] duration-150 md:min-h-9',
       on
         ? 'border-primary bg-primary-soft font-medium text-primary-ink'
         : 'border-line bg-surface text-ink-2 hover:bg-sunken',
     )}
   >
+    {on ? <CheckIcon aria-hidden className="size-3.5 shrink-0" /> : null}
     {children}
   </button>
 );
 
-const StepSection = ({
-  step,
+const FormSection = ({
   label,
   children,
 }: {
-  readonly step: string;
   readonly label: string;
   readonly children: React.ReactNode;
 }) => {
   const id = useId();
   return (
     <section aria-labelledby={id} className="grid gap-3">
-      <div className="flex items-center gap-2">
-        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary-soft text-[11px] font-semibold text-primary-ink tabular">
-          {step}
-        </span>
-        <h2 id={id} className="text-ui font-semibold text-ink">
-          {label}
-        </h2>
-      </div>
+      <SectionLabel id={id}>{label}</SectionLabel>
       {children}
     </section>
   );
@@ -122,10 +113,10 @@ const OpenRequestBanner = ({
   const request = inbox?.requests.find((r) => r.subject.id === target.person.id);
   if (request) {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-3 border-primary/30 bg-primary-soft/40 px-4 py-3 text-ui">
+      <Card className="flex flex-wrap items-center justify-between gap-3 border-primary/30 bg-primary-soft/50 px-4 py-3 text-body">
         <span className="text-ink">
           {first} already requested feedback on{' '}
-          <span className="font-medium">{request.activityTitle}</span> (
+          <span className="font-semibold">{request.activityTitle}</span> (
           {formatDate(request.occurredOn)}).
         </span>
         <Button size="sm" variant="primary" asChild>
@@ -139,7 +130,7 @@ const OpenRequestBanner = ({
   const draft = inbox?.drafts.find((r) => r.subject.id === target.person.id);
   if (!draft) return null;
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-3 border-line bg-sunken px-4 py-3 text-ui">
+    <Card className="flex flex-wrap items-center justify-between gap-3 border-line bg-sunken px-4 py-3 text-body">
       <span className="text-ink-2">
         You have an unfinished draft for {first} from {formatDate(draft.occurredOn)}.
       </span>
@@ -174,24 +165,24 @@ const PeoplePicker = ({
             aria-pressed={active}
             onClick={() => onSelect(t)}
             className={cn(
-              'flex cursor-pointer items-start gap-3 rounded-card border p-3.5 text-left transition-colors',
+              'flex cursor-pointer items-start gap-3 rounded-card border p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-150',
               active
-                ? 'border-primary bg-primary-soft/45 ring-1 ring-primary/30'
+                ? 'border-primary bg-primary-soft/50 ring-1 ring-primary/30'
                 : 'border-line bg-surface hover:border-line-strong',
             )}
           >
             <PersonAvatar person={t.person} size="sm" />
-            <span className="grid min-w-0 flex-1 gap-1">
+            <span className="grid min-w-0 flex-1 gap-0.5">
               <span className="flex items-center justify-between gap-2">
-                <span className="truncate text-ui font-semibold text-ink">
+                <span className="truncate text-body font-semibold text-ink">
                   {t.person.displayName}
                 </span>
                 {active ? <CheckIcon className="size-4 shrink-0 text-primary" /> : null}
               </span>
-              <span className="text-meta text-ink-3">
+              <span className="text-sm text-ink-3">
                 {BASIS_LABEL[t.basis]}
                 {t.focusSkills.length > 0
-                  ? ` · Focusing on ${t.focusSkills.map((s) => s.name).join(', ')}`
+                  ? ` · ${t.focusSkills.map((s) => s.name).join(', ')}`
                   : ''}
               </span>
             </span>
@@ -221,10 +212,38 @@ const ContextSection = ({
 }) => {
   const occurredOn = occurredOnOf(ctx);
   const outside = isOutsideWindow(occurredOn);
+  const activities = ctx.target?.activities ?? [];
+
   return (
-    <StepSection step="2" label="About the meeting or work">
-      <div className="grid gap-3 rounded-card border border-line bg-surface p-4">
-        <div className="grid gap-2.5 sm:grid-cols-[12rem_minmax(0,1fr)]">
+    <FormSection label="About the meeting or work">
+      <Card className="grid gap-4 p-5">
+        {activities.length > 0 ? (
+          <Field>
+            <Label htmlFor="capture-activity">Link to a plan task · optional</Label>
+            <NativeSelect
+              id="capture-activity"
+              value={ctx.activityId ?? ''}
+              onChange={(e) =>
+                send({
+                  type: 'SET_ACTIVITY',
+                  activityId: (e.target.value || null) as ActivityId | null,
+                })
+              }
+            >
+              <option value="">Not linked to a specific plan task</option>
+              {activities.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.title}
+                  {a.planTitle
+                    ? ` (${a.planTier ? `${PLAN_TIER_LABELS[a.planTier]}: ` : ''}${a.planTitle})`
+                    : ''}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-[12.5rem_minmax(0,1fr)]">
           <NativeSelect
             aria-label="Kind of work"
             value={ctx.kind}
@@ -244,16 +263,19 @@ const ContextSection = ({
             onChange={(e) => send({ type: 'SET_TITLE', title: e.target.value })}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {WHEN.map(([value, label]) => (
-            <Chip
-              key={value}
-              on={ctx.when === value}
-              onClick={() => send({ type: 'SET_WHEN', when: value })}
-            >
-              {label}
-            </Chip>
-          ))}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            type="single"
+            value={ctx.when}
+            onValueChange={(v) => v && send({ type: 'SET_WHEN', when: v as When })}
+            aria-label="When did this happen"
+          >
+            <SegmentedItem value="today">Today</SegmentedItem>
+            <SegmentedItem value="yesterday">Yesterday</SegmentedItem>
+            <SegmentedItem value="earlier">Earlier</SegmentedItem>
+          </SegmentedControl>
+
           {ctx.when === 'earlier' ? (
             <Input
               type="date"
@@ -265,26 +287,37 @@ const ContextSection = ({
               className="w-auto"
             />
           ) : (
-            <span className="text-meta text-ink-3">{formatLongDate(occurredOn)}</span>
+            <span className="text-sm text-ink-3 tabular">{formatLongDate(occurredOn)}</span>
           )}
         </div>
+
         {outside ? (
           <FieldHint className="text-warning-ink">
             Pick a date within the last {OBSERVE_WINDOW_DAYS} days.
           </FieldHint>
         ) : null}
-        <div className="grid gap-1.5 border-t border-line pt-3">
-          <span className="text-meta font-medium text-ink-2">How did you observe it?</span>
-          <div className="flex flex-wrap gap-2">
+
+        <div className="grid gap-2 border-t border-line pt-4">
+          <span className="text-sm font-medium text-ink-2">How did you observe it?</span>
+          <SegmentedControl
+            type="single"
+            value={ctx.mode}
+            onValueChange={(v) => v && send({ type: 'SET_MODE', mode: v as ObservationMode })}
+            aria-label="How you observed this work"
+            className="flex-wrap justify-self-start"
+          >
             {OBSERVATION_MODES.map((m) => (
-              <Chip key={m} on={ctx.mode === m} onClick={() => send({ type: 'SET_MODE', mode: m })}>
+              <SegmentedItem key={m} value={m}>
                 {MODE_LABELS[m]}
-              </Chip>
+              </SegmentedItem>
             ))}
-          </div>
+          </SegmentedControl>
+          <p className="text-sm text-ink-3">
+            Live or reviewed work counts as first-hand toward badge eligibility.
+          </p>
         </div>
-      </div>
-    </StepSection>
+      </Card>
+    </FormSection>
   );
 };
 
@@ -308,17 +341,17 @@ const SkillsAndNotes = ({
   const short = MIN_NARRATIVE_LENGTH - ctx.narrativeSaw.trim().length;
   return (
     <>
-      <StepSection step="3" label="Skills & level you observed">
+      <FormSection label="Skills and level observed">
         {suggestions.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {suggestions.map((s) => (
-              <Chip
+              <SkillToggle
                 key={s.id}
                 on={ctx.ratings.some((r) => r.skillId === s.id)}
                 onClick={() => send({ type: 'TOGGLE_SKILL', skill: s })}
               >
                 {s.name}
-              </Chip>
+              </SkillToggle>
             ))}
           </div>
         ) : null}
@@ -344,10 +377,10 @@ const SkillsAndNotes = ({
             onAdd={(skill) => send({ type: 'TOGGLE_SKILL', skill })}
           />
         ) : null}
-      </StepSection>
+      </FormSection>
 
-      <StepSection step="4" label="Your coaching note">
-        <div className="grid gap-4 rounded-card border border-line bg-surface p-4 md:p-5">
+      <FormSection label="Your coaching note">
+        <Card className="grid gap-4 p-5">
           <VoiceNoteBar
             subjectFirstName={first}
             onApply={({ saw, next }) => {
@@ -363,7 +396,7 @@ const SkillsAndNotes = ({
               value={ctx.narrativeSaw}
               onChange={(e) => send({ type: 'SET_SAW', value: e.target.value })}
               placeholder={`Describe a specific behavior you saw from ${first} and how it landed.`}
-              className="narrative min-h-28"
+              className="min-h-28 text-body"
             />
             {short > 0 ? (
               <FieldHint className="tabular">{short} more characters to publish</FieldHint>
@@ -377,7 +410,7 @@ const SkillsAndNotes = ({
               value={ctx.narrativeNext}
               onChange={(e) => send({ type: 'SET_NEXT', value: e.target.value })}
               placeholder="e.g. Ask each spouse separately about trade-offs before summarizing."
-              className="narrative min-h-20"
+              className="min-h-20 text-body"
             />
             <FieldHint>No client names or account numbers.</FieldHint>
           </Field>
@@ -387,8 +420,8 @@ const SkillsAndNotes = ({
               Remove them to publish.
             </AssistantNote>
           ) : null}
-        </div>
-      </StepSection>
+        </Card>
+      </FormSection>
     </>
   );
 };
@@ -414,7 +447,7 @@ const PublishedReceipt = ({
             </span>
           )}
           <div className="grid gap-1">
-            <h1 className="font-serif text-h1 font-medium text-ink">
+            <h1 className="font-display text-display font-bold text-ink">
               Feedback shared with {first}
             </h1>
             <p className="text-body text-ink-2">
@@ -424,24 +457,30 @@ const PublishedReceipt = ({
         </div>
 
         {badge ? (
-          <div className="rounded-card border border-brass/40 bg-brass-soft/50 px-4 py-3 text-ui font-medium text-brass-ink">
-            Milestone unlocked: this earned {first}’s {badge.skill.name} · {badge.levelName} badge.
+          <div className="rounded-control bg-medal-soft px-4 py-3 text-body font-medium text-medal-ink">
+            Milestone unlocked: this earned {first}'s {badge.skill.name} ({badge.levelName}) badge.
           </div>
         ) : null}
 
         {view.credits.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
+          <ul className="divide-y divide-line border-y border-line">
             {view.credits.map((c) => (
-              <Pill key={c.skill.id} tone="primary">
-                {c.skill.name} · {c.levelName}
-              </Pill>
+              <li
+                key={c.skill.id}
+                className="flex items-baseline justify-between gap-4 py-2.5 text-body"
+              >
+                <span className="font-medium text-ink">{c.skill.name}</span>
+                <span className="text-sm text-ink-2">
+                  {c.levelName} · {c.firstHand ? 'First-hand' : 'From debrief'}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
 
         {view.narrativeSaw ? (
-          <blockquote className="narrative border-l-2 border-brass pl-4 text-ink">
-            “{view.narrativeSaw}”
+          <blockquote className="max-w-prose border-l-2 border-primary pl-4 text-body text-ink">
+            "{view.narrativeSaw}"
           </blockquote>
         ) : null}
 
@@ -450,7 +489,7 @@ const PublishedReceipt = ({
             <MessageSquarePlusIcon /> Give feedback to someone else
           </Button>
           <Button variant="secondary" asChild>
-            <Link to="/">Back to Home</Link>
+            <Link to="/feedback">Go to feedback</Link>
           </Button>
         </div>
       </Card>
@@ -463,6 +502,7 @@ const publishFeedbackEffect = (ctx: GiveFeedbackContext) => {
   return callEffect('observations', 'publishQuick', {
     payload: {
       subjectId: ctx.target.person.id,
+      ...(ctx.planId ? { planId: ctx.planId } : {}),
       activityId: ctx.activityId,
       title: ctx.title.trim() || null,
       occurredOn: occurredOnOf(ctx),
@@ -485,6 +525,7 @@ const saveDraftEffect = (ctx: GiveFeedbackContext) => {
   return callEffect('observations', 'start', {
     payload: {
       subjectId: ctx.target.person.id,
+      ...(ctx.planId ? { planId: ctx.planId } : {}),
       activityId: ctx.activityId,
       title: ctx.title.trim() || null,
       occurredOn: occurredOnOf(ctx),
@@ -534,11 +575,11 @@ const CaptureBar = ({
   return (
     <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-8 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:bottom-0 xl:-mx-8 xl:px-8">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p aria-live="polite" className="w-full text-meta text-ink-3 sm:w-auto sm:flex-1">
+        <p aria-live="polite" className="w-full text-sm text-ink-3 sm:w-auto sm:flex-1">
           {missing ?? `Ready to share with ${first}.`}
         </p>
         <Button variant="ghost" disabled={!canDraft || busy} onClick={onSaveDraft}>
-          {savingDraft ? 'Saving…' : 'Save draft'}
+          {savingDraft ? 'Saving...' : 'Save draft'}
         </Button>
         <Button
           variant="primary"
@@ -546,7 +587,7 @@ const CaptureBar = ({
           disabled={missing !== null || busy}
           onClick={onPublish}
         >
-          {publishing ? 'Publishing…' : 'Publish feedback'}
+          {publishing ? 'Posting to the record...' : 'Publish feedback'}
         </Button>
       </div>
     </div>
@@ -555,16 +596,20 @@ const CaptureBar = ({
 
 /**
  * "Give feedback" (`/observations/new`): one clean flow powered by XState 5 + Effect.
- * Publishes in a single click via POST /observations/publish-quick — no heavy second modal.
+ * Publishes in a single click via POST /observations/publish-quick (never optimistic).
  */
 export const ObserveNew = ({
   targets,
   inbox,
   preselect,
+  initialPlanId,
+  initialActivityId,
 }: {
   readonly targets: ReadonlyArray<ObserveTarget>;
   readonly inbox: InboxView | undefined;
   readonly preselect: string | undefined;
+  readonly initialPlanId?: string | undefined;
+  readonly initialActivityId?: string | undefined;
 }) => {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -573,7 +618,14 @@ export const ObserveNew = ({
     () => targets.find((t) => t.person.id === preselect) ?? null,
     [targets, preselect],
   );
-  const machine = useMemo(() => createGiveFeedbackMachine(initialTarget), [initialTarget]);
+  const machine = useMemo(
+    () =>
+      createGiveFeedbackMachine(initialTarget, {
+        planId: (initialPlanId ?? null) as PlanId | null,
+        activityId: (initialActivityId ?? null) as ActivityId | null,
+      }),
+    [initialTarget, initialPlanId, initialActivityId],
+  );
   const [snapshot, send] = useMachine(machine);
   const ctx = snapshot.context;
 
@@ -643,8 +695,8 @@ export const ObserveNew = ({
             Effect.andThen(
               Effect.sync(() => {
                 send({ type: 'DRAFT_SAVED' });
-                toast.success('Draft saved in Feedback requests.');
-                void navigate({ to: '/inbox' });
+                toast.success('Draft saved in Feedback.');
+                void navigate({ to: '/feedback', search: { tab: 'drafts' } });
               }),
             ),
           ),
@@ -660,15 +712,15 @@ export const ObserveNew = ({
         title="Give feedback"
         description="Share specific coaching feedback from a meeting, recording, or debrief."
       />
-      <div className="grid gap-7">
-        <StepSection step="1" label="Who are you giving feedback to?">
+      <div className="grid gap-8">
+        <FormSection label="Who are you giving feedback to?">
           <PeoplePicker
             targets={targets}
             selectedId={ctx.target?.person.id ?? null}
             onSelect={(target) => send({ type: 'CHOOSE_PERSON', target })}
           />
           {ctx.target ? <OpenRequestBanner inbox={inbox} target={ctx.target} /> : null}
-        </StepSection>
+        </FormSection>
         {ctx.target ? (
           <>
             <ContextSection ctx={ctx} send={send} />
@@ -683,7 +735,7 @@ export const ObserveNew = ({
           </>
         ) : null}
         {ctx.error ? (
-          <p role="alert" className="text-ui text-danger-ink">
+          <p role="alert" className="text-body text-danger-ink">
             {ctx.error}
           </p>
         ) : null}

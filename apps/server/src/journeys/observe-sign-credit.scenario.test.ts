@@ -23,8 +23,9 @@ layer(ScenarioLayer, { timeout: 60_000 })('observe → sign → credit', (it) =>
       yield* seedWorld;
       const db = yield* Db;
       const badges = yield* db.select().from(schema.badgeAward);
-      // Maya (discovery L2+L3) and Tom (behavioral coaching L2+L3) earned theirs through signing.
-      assert.strictEqual(badges.length, 4);
+      // Maya (discovery L2+L3, goals-based planning L2) and Tom (behavioral coaching L2+L3)
+      // earned theirs through signing.
+      assert.strictEqual(badges.length, 5);
     }),
   );
 
@@ -109,18 +110,20 @@ layer(ScenarioLayer, { timeout: 60_000 })('observe → sign → credit', (it) =>
           payload: { event: 'ACKNOWLEDGE', note: null },
         });
         assert.isNotNull(acknowledged.acknowledgedAt);
-        assert.notInclude(acknowledged.actions, 'REQUEST_REVIEW');
+        assert.notInclude(acknowledged.actions, 'ACKNOWLEDGE');
 
         // I13: the plan shows the latest "What next" to Maya, never to the wider chain.
-        const mine = yield* api.development.mine();
+        const planId = (yield* api.development.mine()).activePlans[0]?.id;
+        assert.isDefined(planId);
+        const asOwner = yield* api.development.getPlan({ params: { id: planId } });
         assert.strictEqual(
-          mine.plan?.tryNextTime?.sentence,
+          asOwner.tryNextTime?.sentence,
           'Agree the checkpoint date before ending the call.',
         );
         yield* signInAs('Rhea Castillo');
-        const asChain = yield* api.development.of({ params: { id: mayaId } });
-        assert.isNotNull(asChain.plan);
-        assert.isNull(asChain.plan?.tryNextTime);
+        const asChain = yield* api.development.getPlan({ params: { id: planId } });
+        assert.strictEqual(asChain.owner.id, mayaId);
+        assert.isNull(asChain.tryNextTime);
       }),
   );
 
@@ -130,10 +133,14 @@ layer(ScenarioLayer, { timeout: 60_000 })('observe → sign → credit', (it) =>
       const api = yield* client;
       const graceId = yield* signInAs('Grace Liu');
       const mayaId = yield* signInAs('Maya Chen');
-      const development = yield* api.development.mine();
-      const interaction = development.plan?.activities.flatMap((a) => a.interactions)[0];
+      const { activePlans } = yield* api.development.mine();
+      const plans = yield* Effect.forEach(activePlans, (p) =>
+        api.development.getPlan({ params: { id: p.id } }),
+      );
+      const plan = plans.find((p) => p.activities.some((a) => a.interactions.length > 0));
+      const interaction = plan?.activities.flatMap((a) => a.interactions)[0];
       assert.isDefined(interaction);
-      const skillId = development.plan?.focusSkills[0]?.skill.id;
+      const skillId = plan?.skills[0]?.skill.id;
       assert.isDefined(skillId);
       for (const observerId of [graceId, mayaId]) {
         const refused = yield* api.observations
@@ -162,13 +169,29 @@ layer(ScenarioLayer, { timeout: 60_000 })('observe → sign → credit', (it) =>
         .from(schema.evidence)
         .where(eq(schema.evidence.status, 'held'));
       assert.isDefined(held);
+      const [onPlan] = yield* db
+        .select({ planId: schema.activity.planId })
+        .from(schema.interaction)
+        .innerJoin(schema.activity, eq(schema.activity.id, schema.interaction.activityId))
+        .where(eq(schema.interaction.id, held.interactionId));
+      const planId = onPlan?.planId;
+      assert.isDefined(planId ?? undefined);
+      if (!planId) return;
       yield* signInAs('Aisha Bello');
       const asAuthor = yield* api.development.interaction({ params: { id: held.interactionId } });
       assert.isNotNull(asAuthor.evidence?.body);
       assert.match(asAuthor.evidence?.holdReason ?? '', /privacy/i);
+      const planAsAuthor = yield* api.development.getPlan({ params: { id: planId } });
+      assert.deepStrictEqual(
+        planAsAuthor.heldInteractions.map((h) => h.interactionId),
+        [held.interactionId],
+      );
       yield* signInAs('Jordan Blake');
       const asCoach = yield* api.development.interaction({ params: { id: held.interactionId } });
       assert.isNull(asCoach.evidence?.body);
+      // The plan page does not reveal that a hold exists, or why, to anyone but the author.
+      const planAsCoach = yield* api.development.getPlan({ params: { id: planId } });
+      assert.deepStrictEqual(planAsCoach.heldInteractions, []);
     }),
   );
 

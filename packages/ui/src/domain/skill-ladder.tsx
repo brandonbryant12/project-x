@@ -6,20 +6,19 @@ const SHORT_LEVEL_LABELS = ['Learning', 'With support', 'Independent', 'Teaching
 
 const barClass = (earned: boolean, isTarget: boolean) => {
   if (earned) return 'bg-primary';
-  if (isTarget) return 'border border-dashed border-brass bg-brass-soft';
+  if (isTarget) return 'bg-primary-soft ring-1 ring-primary/35';
   return 'bg-sunken ring-1 ring-line';
 };
 
 const labelClass = (earned: boolean, isTarget: boolean) => {
-  if (earned) return 'font-medium text-primary-ink';
-  if (isTarget) return 'font-medium text-ink';
+  if (earned) return 'font-medium text-ink';
+  if (isTarget) return 'font-medium text-primary-ink';
   return 'text-ink-3';
 };
 
 /**
- * Visual 4-step skill ladder harmonizing with MasteryRing:
- * earned levels lock in solid pine ink; the active next milestone stands in
- * warm catalyst brass.
+ * Transitional 4-step ladder aligned with Daylight Studio tokens.
+ * Prefer `SkillLevelTrack` in all new and redesigned screens.
  */
 export const SkillLadder = ({
   heldLevels,
@@ -43,15 +42,22 @@ export const SkillLadder = ({
         const isTarget = !earned && targetLevel === level;
         return (
           <li key={level} className="grid gap-1">
-            <div className={cn('h-2 rounded-full transition-colors', barClass(earned, isTarget))} />
+            <div
+              className={cn(
+                'h-2 rounded-full transition-[background-color,box-shadow] duration-180 ease-standard',
+                barClass(earned, isTarget),
+              )}
+            />
             {!compact ? (
               <span
                 className={cn(
-                  'flex items-center gap-0.5 truncate text-[11px] leading-tight',
+                  'flex items-center gap-0.5 truncate text-sm leading-tight',
                   labelClass(earned, isTarget),
                 )}
               >
-                {earned ? <CheckIcon aria-hidden className="size-3 shrink-0" /> : null}
+                {earned ? (
+                  <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
+                ) : null}
                 <span className="truncate">{SHORT_LEVEL_LABELS[level - 1]}</span>
               </span>
             ) : null}
@@ -63,8 +69,7 @@ export const SkillLadder = ({
 };
 
 /**
- * Visual progress bar for a skill's next milestone criterion (e.g. "1 of 2 observations"):
- * brass fill while closing the ring, locking to success green once met.
+ * Clean progress bar for milestone criteria (tabular-nums, Cobalt fill locking to success Emerald).
  */
 export const ProgressBar = ({
   current,
@@ -83,9 +88,9 @@ export const ProgressBar = ({
   return (
     <div className={cn('grid gap-1.5', className)}>
       {label ? (
-        <div className="flex items-baseline justify-between gap-2 text-meta">
+        <div className="flex items-baseline justify-between gap-2 text-sm">
           <span className="text-ink-2">{label}</span>
-          <span className="font-mono text-[11.5px] font-medium text-ink tabular">
+          <span className="font-medium text-ink tabular">
             {clamped}/{required}
           </span>
         </div>
@@ -95,12 +100,12 @@ export const ProgressBar = ({
         aria-valuenow={clamped}
         aria-valuemin={0}
         aria-valuemax={required}
-        className="h-2 w-full overflow-hidden rounded-full bg-sunken ring-1 ring-line/80"
+        className="h-2 w-full overflow-hidden rounded-full bg-sunken ring-1 ring-line"
       >
         <div
           className={cn(
-            'h-full rounded-full transition-all duration-300',
-            met ? 'bg-success' : 'bg-brass',
+            'h-full rounded-full transition-[width,background-color] duration-300 ease-standard',
+            met ? 'bg-success' : 'bg-primary',
           )}
           style={{ width: `${pct}%` }}
         />

@@ -51,6 +51,44 @@ export const DEFAULT_BADGE_CRITERIA: BadgeCriteriaConfig = {
   minSpanDays: 0,
 };
 
+/** Bounds a tenant admin may set the badge rules and logging window within. */
+export const checkTenantPolicy = (
+  criteria: BadgeCriteriaConfig,
+  observationWindowDays: number,
+): { readonly field: string; readonly message: string } | null => {
+  if (criteria.minDemonstrations < 1 || criteria.minDemonstrations > 8) {
+    return {
+      field: 'badgeCriteria.minDemonstrations',
+      message: 'Minimum observations must be between 1 and 8.',
+    };
+  }
+  if (criteria.minObservers < 1 || criteria.minObservers > criteria.minDemonstrations) {
+    return {
+      field: 'badgeCriteria.minObservers',
+      message: 'Minimum distinct observers cannot exceed minimum observations.',
+    };
+  }
+  if (criteria.minFirstHandShare < 0 || criteria.minFirstHandShare > 1) {
+    return {
+      field: 'badgeCriteria.minFirstHandShare',
+      message: 'First-hand share must be between 0 and 1.',
+    };
+  }
+  if (criteria.minSpanDays < 0 || criteria.minSpanDays > 180) {
+    return {
+      field: 'badgeCriteria.minSpanDays',
+      message: 'Minimum span days must be between 0 and 180.',
+    };
+  }
+  if (observationWindowDays < 3 || observationWindowDays > 60) {
+    return {
+      field: 'observationWindowDays',
+      message: 'Observation logging window must be between 3 and 60 days.',
+    };
+  }
+  return null;
+};
+
 export type CriterionKey = 'demonstrations' | 'observers' | 'firstHand' | 'span';
 
 export interface Criterion {

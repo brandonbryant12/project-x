@@ -27,7 +27,7 @@ Every PR and release commit runs the same canonical checks defined in
    - Formatting (`oxfmt --check`)
    - Strict lint (`oxlint --max-warnings=0`)
    - Typecheck across all workspace packages (`tsc7`)
-   - Full test suite including `@alchemy.run/domain` `Domain.verify`, `Story.make` concurrent interleavings, exhaustive lifecycle & randomized `SkillLedger` proofs, PGlite DB integrity (`I1`–`I34`), and HTTP scenario tests
+   - Full test suite: domain tables, lifecycle reachability, PGlite DB integrity, and HTTP scenario tests
    - Dead-code / unused-export audit (`knip`)
    - Docs + zero-drift Mermaid diagram check (`pnpm docs:check`)
 3. `pnpm build` — production server & web bundles

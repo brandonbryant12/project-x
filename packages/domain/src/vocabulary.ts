@@ -9,7 +9,6 @@ import { Schema } from 'effect';
 export const GRANT_ROLES = [
   'coach',
   'tenant_admin',
-  'compliance_reviewer',
   /** Sees aggregate adoption only, never names (ADR 0021). */
   'program_owner',
 ] as const;
@@ -20,7 +19,6 @@ export type GrantRole = typeof GrantRole.Type;
 export const ENTRA_APP_ROLE_TO_GRANT: Readonly<Record<string, GrantRole>> = {
   Coach: 'coach',
   TenantAdmin: 'tenant_admin',
-  ComplianceReviewer: 'compliance_reviewer',
   ProgramOwner: 'program_owner',
 };
 
@@ -111,6 +109,58 @@ export const SKILL_DOMAIN_LABELS: Readonly<Record<SkillDomain, string>> = {
 export const ACTIVITY_ORIGINS = ['planned', 'ad_hoc'] as const;
 export const ActivityOrigin = Schema.Literals(ACTIVITY_ORIGINS);
 export type ActivityOrigin = typeof ActivityOrigin.Type;
+
+export const PLAN_TIERS = ['point_in_time', 'tactical', 'strategic'] as const;
+export const PlanTier = Schema.Literals(PLAN_TIERS);
+export type PlanTier = typeof PlanTier.Type;
+
+export const PLAN_TIER_LABELS: Readonly<Record<PlanTier, string>> = {
+  point_in_time: 'Point-in-Time',
+  tactical: 'Tactical',
+  strategic: 'Strategic',
+};
+
+export const PLAN_SKILL_ROLES = ['primary', 'secondary'] as const;
+export const PlanSkillRole = Schema.Literals(PLAN_SKILL_ROLES);
+export type PlanSkillRole = typeof PlanSkillRole.Type;
+
+export const ACTIVITY_TASK_KINDS = ['practice', 'observable_work', 'milestone'] as const;
+export const ActivityTaskKind = Schema.Literals(ACTIVITY_TASK_KINDS);
+export type ActivityTaskKind = typeof ActivityTaskKind.Type;
+
+export const ATTRIBUTE_CATEGORIES = [
+  'client_craft',
+  'trust_excellence',
+  'practice_growth',
+  'leadership',
+] as const;
+export const AttributeCategory = Schema.Literals(ATTRIBUTE_CATEGORIES);
+export type AttributeCategory = typeof AttributeCategory.Type;
+
+export const ATTRIBUTE_CATEGORY_LABELS: Readonly<Record<AttributeCategory, string>> = {
+  client_craft: 'Client craft',
+  trust_excellence: 'Trust & clarity',
+  practice_growth: 'Practice growth',
+  leadership: 'Leadership',
+};
+
+export const KPI_METRIC_KINDS = [
+  'percentage',
+  'number',
+  'currency',
+  'rating',
+  'duration_days',
+] as const;
+export const KpiMetricKind = Schema.Literals(KPI_METRIC_KINDS);
+export type KpiMetricKind = typeof KpiMetricKind.Type;
+
+export const KPI_DIRECTIONS = ['higher_is_better', 'lower_is_better'] as const;
+export const KpiDirection = Schema.Literals(KPI_DIRECTIONS);
+export type KpiDirection = typeof KpiDirection.Type;
+
+export const KPI_STATUSES = ['not_started', 'on_track', 'at_risk', 'achieved'] as const;
+export const KpiStatus = Schema.Literals(KPI_STATUSES);
+export type KpiStatus = typeof KpiStatus.Type;
 
 export const PERSON_STATUSES = ['active', 'on_leave', 'departed'] as const;
 export const PersonStatus = Schema.Literals(PERSON_STATUSES);

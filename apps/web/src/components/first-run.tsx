@@ -1,41 +1,17 @@
 import type { HomeView, PersonSummary } from '@repo/api';
-import { Button, Card } from '@repo/ui';
+import { Button, Card, cn, PLAN_TIER_META, PLAN_TIER_ORDER, PlanTierIcon } from '@repo/ui';
 import { Link } from '@tanstack/react-router';
-import {
-  AwardIcon,
-  CompassIcon,
-  MessageSquareHeartIcon,
-  MessageSquarePlusIcon,
-} from 'lucide-react';
+import { ArrowRightIcon, MessageSquarePlusIcon } from 'lucide-react';
 
 const first = (p: PersonSummary) => p.displayName.split(' ')[0] ?? p.displayName;
 
-const STEPS = [
-  {
-    icon: CompassIcon,
-    label: '1. Pick 1–3 focus skills',
-    hint: 'Choose what you want to sharpen in your client meetings.',
-  },
-  {
-    icon: MessageSquareHeartIcon,
-    label: '2. Request or get feedback',
-    hint: 'Ask your coach or leader after a real call or review.',
-  },
-  {
-    icon: AwardIcon,
-    label: '3. Earn verified milestones',
-    hint: 'Two observations earn a skill badge with their real notes.',
-  },
-] as const;
-
 /**
- * Welcoming, self-explanatory onboarding card for anyone who hasn't picked
- * focus skills yet. Used on Home and My Skills.
+ * Self-explanatory onboarding card inviting users without active plans
+ * to launch a Point-in-Time, Tactical, or Strategic development plan.
  */
 export const FirstRunStep = ({
   leader,
   coaches,
-  onStart,
 }: {
   readonly leader: PersonSummary | null;
   readonly coaches: ReadonlyArray<PersonSummary>;
@@ -46,81 +22,76 @@ export const FirstRunStep = ({
     coach ? `${first(coach)} (your coach)` : null,
     leader ? `${first(leader)} (your leader)` : null,
   ].filter(Boolean);
+
   return (
-    <Card className="grid gap-5 border-primary/25 bg-surface p-5 md:p-6">
+    <Card className="grid gap-6 p-6">
       <div className="grid gap-1.5">
-        <p className="text-meta font-semibold tracking-wider text-primary-ink uppercase">
-          Get started in 30 seconds
-        </p>
-        <h2 className="font-serif text-h1 font-medium text-ink">
-          Pick 1–3 skills you want to grow
+        <h2 className="font-display text-heading font-semibold text-ink">
+          Start your first development plan
         </h2>
         <p className="max-w-2xl text-body text-ink-2">
-          Coaching Catalyst tracks real coaching feedback from real client work.
+          Choose the time horizon that fits your goals right now.
           {people.length > 0
-            ? ` ${people.join(' and ')} can observe your work and share feedback directly on the skills you pick.`
-            : ' Choose the skills you want to focus on, then request feedback after real client meetings.'}
+            ? ` ${people.join(' and ')} can observe your real client work and share feedback directly on your plan.`
+            : ' Track concrete tasks, measurable KPIs, and real coaching feedback in one place.'}
         </p>
       </div>
 
-      <ol className="grid gap-3 sm:grid-cols-3">
-        {STEPS.map((s) => (
-          <li key={s.label} className="flex items-start gap-2.5 rounded-card bg-sunken/80 p-3">
-            <span className="grid size-7 shrink-0 place-items-center rounded-control bg-primary-soft text-primary-ink">
-              <s.icon className="size-3.5" aria-hidden />
-            </span>
-            <div className="grid gap-0.5">
-              <p className="text-ui font-medium text-ink">{s.label}</p>
-              <p className="text-meta text-ink-3">{s.hint}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <div className="flex flex-wrap items-center gap-2.5">
-        {onStart ? (
-          <Button variant="primary" onClick={onStart}>
-            Pick my focus skills
-          </Button>
-        ) : (
-          <Button variant="primary" asChild>
-            <Link to="/development" search={{ start: 'plan' }}>
-              Pick my focus skills
+      <div className="grid gap-4 md:grid-cols-3">
+        {PLAN_TIER_ORDER.map((tier) => {
+          const meta = PLAN_TIER_META[tier];
+          return (
+            <Link
+              key={tier}
+              to={`/plans/new?tier=${tier}` as '/'}
+              className={cn(
+                'group flex flex-col justify-between gap-4 rounded-card border border-line border-t-[3px] bg-surface p-4 transition-[border-color,box-shadow,transform] duration-180 ease-standard hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover',
+                meta.borderTopClass,
+              )}
+            >
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 text-body font-semibold',
+                      meta.textClass,
+                    )}
+                  >
+                    <PlanTierIcon tier={tier} />
+                    {meta.label}
+                  </span>
+                  <span className="text-sm text-ink-3">{meta.horizon}</span>
+                </div>
+                <p className="text-sm text-ink-2">{meta.tagline}</p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary-ink group-hover:underline">
+                Start {meta.label.toLowerCase()} plan{' '}
+                <ArrowRightIcon className="size-3.5 transition-transform duration-160 ease-standard group-hover:translate-x-0.5" />
+              </span>
             </Link>
-          </Button>
-        )}
-        <Button variant="secondary" asChild>
-          <Link to="/catalog/skills">Browse skill catalog</Link>
-        </Button>
+          );
+        })}
       </div>
     </Card>
   );
 };
 
-/** First run for a leader or coach: highlights giving quick feedback to their people. */
+/** First run for a leader or coach with an empty queue. */
 export const ObserverFirstRun = () => (
-  <Card className="grid gap-4 border-primary/25 bg-surface p-5 md:p-6">
+  <Card className="grid gap-4 p-6">
     <div className="grid gap-1.5">
-      <p className="text-meta font-semibold tracking-wider text-primary-ink uppercase">
-        Ready to coach
-      </p>
-      <h2 className="font-serif text-h1 font-medium text-ink">
-        Seen someone do great work this week?
+      <h2 className="font-display text-heading font-semibold text-ink">
+        Share feedback from a recent client conversation
       </h2>
       <p className="max-w-2xl text-body text-ink-2">
-        Capture quick, specific feedback after a client meeting, call recording, or team huddle. It
-        takes under a minute and counts directly toward their skill milestones.
+        Capture specific coaching notes after a live meeting, recording review, or debrief. It takes
+        under a minute and counts directly toward your advisor's skill and attribute milestones.
       </p>
     </div>
-    <div className="flex flex-wrap gap-2.5">
+    <div>
       <Button variant="primary" asChild>
         <Link to="/observations/new">
           <MessageSquarePlusIcon /> Give feedback
-        </Link>
-      </Button>
-      <Button variant="secondary" asChild>
-        <Link to="/development" search={{ start: 'plan' }}>
-          Pick my own focus skills
         </Link>
       </Button>
     </div>
@@ -129,30 +100,25 @@ export const ObserverFirstRun = () => (
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** First run for a program owner: the program, not a plan of their own (ADR 0021: no names). */
+/** Program health snapshot for program owners (ADR 0021: aggregate counts only, no names). */
 export const ProgramHealthCard = ({
   health,
 }: {
   readonly health: NonNullable<HomeView['programHealth']>;
 }) => (
-  <Card className="grid gap-4 border-primary/25 bg-surface p-5 md:p-6">
-    <div className="grid gap-1.5">
-      <p className="text-meta font-semibold tracking-wider text-primary-ink uppercase">
-        Your program
-      </p>
-      <h2 className="font-serif text-h1 font-medium text-ink">Program health</h2>
+  <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
+    <div className="grid gap-1">
+      <h2 className="font-display text-heading font-semibold text-ink">Program health</h2>
       <p className="max-w-2xl text-body text-ink-2">
-        {count(health.withPlan, 'person has', 'people have')} active focus skills;{' '}
+        {count(health.withPlan, 'person has', 'people have')} an active development plan, and{' '}
         {health.observedRecently === null
           ? `fewer than ${health.minimumCell} were`
           : `${health.observedRecently} ${health.observedRecently === 1 ? 'was' : 'were'}`}{' '}
         observed in the last six weeks.
       </p>
     </div>
-    <div>
-      <Button variant="primary" asChild>
-        <Link to="/adoption">View adoption report</Link>
-      </Button>
-    </div>
+    <Button variant="secondary" asChild>
+      <Link to={'/program' as '/'}>View adoption report</Link>
+    </Button>
   </Card>
 );

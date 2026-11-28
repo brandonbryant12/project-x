@@ -1,177 +1,78 @@
-# DESIGN.md — the "Catalyst Folio" contract for agents
+# DESIGN.md: Daylight Studio Design System
 
-This page is the design contract for the web app. Navigation (who sees what)
-is `src/components/shell/nav.ts`; Home is `src/features/home/home-screen.tsx`
-with Action needed, Focus skills progress, Recent coaching feedback, and Your
-coaching team. If this page and the code disagree, fix one of them in the same
-change.
+This document is the design contract for Coaching Catalyst. Every screen, component, and piece of copy in `packages/ui` and `apps/web` must follow these rules.
 
-## Brand Identity & Philosophy — "Catalyst Folio"
+## Visual Direction: Daylight Studio
 
-Coaching Catalyst reads like a **bespoke advisory folio**, not a generic SaaS
-dashboard or gamified tracker. Every visual decision reinforces one idea:
-_real coaching happens when two people meet around real client work, and one
-observed insight shifts an advisor's trajectory._
+Coaching Catalyst is an everyday workspace for advisors, coaches, and leaders to plan growth, track measurable KPIs, and share observed coaching feedback from real client work.
 
-- **The Mark (`CatalystMark` & `apps/web/public/favicon.svg`):**
-  The **Closing Mastery Ring** — one clean open `C` arc in pine ink (coaching
-  craft) closing toward completion with a single warm brass arc (the catalyst
-  observation that unlocks mastery). Zero visual bloat, razor-sharp at 16px.
-- **How Name and Mark Interact (`BrandLockup`):**
-  The compact Closing Mastery Ring sits optically aligned beside `Coaching`
-  (disciplined Geist semibold) and _`Catalyst`_ (optical Newsreader italic in
-  pine ink).
-- **Unified Skill Acquisition System (`MasteryRing`, `MasteryStrip`, `SkillLadder`, `ProgressBar`):**
-  Every skill in the product uses the exact same Closing Mastery Ring geometry:
-  - **Untouched**: quiet dashed ring (`0`).
-  - **Closing (`1/2`)**: locked levels in pine ink + active next-level quadrant
-    filling in warm catalyst brass, with a brass highlight when 1 observation
-    away from unlocking.
-  - **Unlocked (`L2`, `L3`, `L4`)**: locked pine quadrants (`L4` closes 360°
-    with a brass halo).
-  - **`MasteryStrip`** shows all advisory skills in the catalog as interactive
-    miniature rings on Home and My skills so progress across the full craft is
-    visible at a glance.
-- **Typographic Contrast Rule:**
-  - **Sans (`Geist`)** = system structure, controls, tables, navigation.
-  - **Mono (`Geist Mono`)** = section eyebrows, step indices (`01 / 02 / 03`),
-    ring readouts (`L3`, `1/2`), and unlocked ratios (`3/8`).
-  - **Optical Serif (`Newsreader`) & Italic** = human voice — coaching quotes,
-    editorial page titles, and the catalytic emphasis phrase (e.g. _real client
-    work_, the advisor's name in the Home greeting, and _Catalyst_ in the lockup).
+- **Palette (beyond beige):** Crisp architectural gallery-light canvas (`#F6F7FA` / `oklch(0.976 0.004 255)`), pure white surfaces (`#FFFFFF`), deep slate ink (`#0F172A`), and a single deliberate **Cobalt** primary accent (`#2563EB` / `oklch(0.52 0.215 262)`). Dark mode uses deep navy-obsidian surfaces with zero neon glow.
+- **3-Tier Plan Visual Encoding:** Every Development Plan communicates its horizon through color, icon, and structure (never color alone):
+  - **Point-in-Time (1 to 3 weeks):** Warm Amber (`--tier-pit`) + `ZapIcon`. Short focused sprint on 1 skill with 2 to 4 concrete tasks.
+  - **Tactical (4 to 6 weeks):** Deep Cobalt (`--tier-tactical`) + `TargetIcon`. Structured growth on 1 primary + 1 to 2 secondary skills measured by live KPIs and observations.
+  - **Strategic (3+ months):** Rich Emerald (`--tier-strategic`) + `CompassIcon`. Long-horizon growth building broader Attributes spanning multiple skills, KPIs, and target role readiness.
+- **Earned Recognition Gold (`--medal`):** Reserved exclusively for earned `BadgeSeal` stamps and badge-unlock receipts. Never used on buttons or generic highlights.
 
-## Feel
+## Tokens (`packages/ui/src/styles/tokens.css`)
 
-Warm paper, ink, and a single brass note. It should read like a well-kept
-record book, not a dashboard. Be dense where people scan (To sign, My team) and
-spacious where they read or write (narratives, receipts).
+Use semantic tokens only. Never write raw hex, `oklch()`, or `rgb()` inside components.
 
-## Tokens: use only these (`packages/ui/src/styles/tokens.css`)
+- **Surfaces:** `bg-canvas` (page), `bg-surface` (cards), `bg-sunken` (wells, segmented tracks, table headers), `bg-raised` (overlays, dialogs, popovers).
+- **Text (all >= 4.6:1 WCAG AA):** `text-ink` (primary), `text-ink-2` (secondary copy), `text-ink-3` (metadata, timestamps, hints).
+- **Borders:** `border-line` (structure and dividers), `border-line-strong` (inputs, hover elevation, dashed empty states).
+- **Brand:** `primary`, `primary-hover`, `primary-fg`, `primary-soft`, `primary-ink`.
+- **Plan Tiers:** `tier-pit`, `tier-tactical`, `tier-strategic` (each with `-soft` and `-ink` variants).
+- **Status:** `success`, `warning`, `info`, `danger` (each with `-soft` and `-ink` variants). Deadlines are never red.
+- **Radii:** `rounded-control` (`8px`), `rounded-card` (`12px`), `rounded-dialog` (`16px`), pills full (controls and table status cells only).
 
-- **Surfaces:**
-  - `bg-canvas` is the page;
-  - `bg-surface` is for cards;
-  - `bg-sunken` is for wells and the evidence pane;
-  - `bg-raised` is for overlays.
-- **Text:**
-  - `text-ink` is primary;
-  - `text-ink-2` is secondary;
-  - `text-ink-3` is for meta, never for body copy.
-- **Borders:** `border-line` for structure, `border-line-strong` for inputs and
-  dashed outlines.
-- **Primary (pine ink):** primary actions, focus, active nav.
-- **Brass (`brass`, `brass-soft`, `brass-ink`):** recognition moments only.
-  This means badge receipts, the level-4 seal ring, and quote rules under a
-  signed narrative. It is never used on buttons.
-- **Status:** `success`, `warning`, `info` and `danger` each have `-soft` and
-  `-ink` variants. Danger is only for destructive confirmations and failed
-  saves. Deadlines are never red.
-- **Type:**
-  - `text-display` (32) and `text-h1` (24) are serif;
-  - `text-h2` (18), `text-body` (15), `text-ui` (13.5) and `text-meta` (12)
-    are sans;
-  - the `narrative` utility is serif at 17/27.
-- **Radii:** `rounded-control` (6), `rounded-card` (10), dialogs 14, pills full.
-- **Spacing:** a 4px rhythm. Card padding is 20. Gaps between sections are
-  32–40. The reading measure is at most 640px.
-- **Never write:** raw hex, `oklch()` or `rgb()` in components, arbitrary
-  colors, or inline styles for color.
+## Typography (Strict 2-Family, 3-Size Body Discipline)
 
-## Serif is a voice
+1. **At most 2 font families:**
+   - `--font-display`: `Plus Jakarta Sans Variable`, self-hosted via `@fontsource-variable/plus-jakarta-sans` (the CSP allows only same-origin fonts) (brand wordmark, page `<h1>`, section `<h2>`, KPI primary figures).
+   - `--font-sans`: `Geist Variable` (all body copy, buttons, lists, labels, tables).
+   - **No 3rd monospace font:** Apply `.tabular` (`font-variant-numeric: tabular-nums`) on `--font-sans` for all KPIs, dates, counts, percentages, and IDs.
+2. **Strict 3-size body scale** (page `<h1>` and navbar brand wordmark are exempt):
+   - `--text-heading` (`18px` / `1.125rem`): section `<h2>`, plan card titles, dialog headers.
+   - `--text-body` (`15px` / `0.9375rem`): all paragraphs, bullet lists, button text, nav labels, subheadings (`<h3>` via weight `600`). Cap reading prose at `65ch`.
+   - `--text-sm` (`13px` / `0.8125rem`): metadata, timestamps, hints, chart labels, table headers. Never place `< 13px` text above the fold.
+   - `--text-xs` (`12px` / `0.75rem`): dense governance/audit tables below the fold only.
+3. **Sentence case everywhere:** No tracked-out `ALL CAPS` kickers or micro-labels.
 
-Use serif only where a human speaks or for the names of things that are
-earned: narratives, quotes, page titles, plan titles. UI chrome, labels and
-tables are sans.
+## Mandatory Craft Guardrails (`gemini-frontend-design`)
 
-## Components (`@repo/ui`)
+- **Open directly into live content:** Every authenticated workspace screen opens directly into actionable content with zero marketing hero banners.
+- **Zero pre-heading eyebrows:** Start sections directly with `<h1>` or `<h2>`. Do not perch eyebrow kickers above headings.
+- **Zero decorative chips or tag confetti:** Do not attach non-interactive badges, category pills, or `#tag` clusters inside cards or above headings. Convey metadata with clean typographic hierarchy (`Primary: Client discovery · 4 to 6 weeks`). Reserve capsules strictly for interactive controls and semantic status cells inside data tables.
+- **Zero nested card cages:** Never place a bordered card or tinted box inside another bordered card. Group sub-items with whitespace or `1px` `divide-y divide-line` dividers.
+- **At most one primary CTA per section/header:** Use connected `SegmentedControl`, `Tabs`, radios, switches, or `<select>` for filters and mode selection instead of clusters of buttons.
+- **Zero decorative numbering:** Do not prefix static headings with `01`, `02`, `03` (use step numbers only inside genuine interactive wizards like the Guided Plan Builder).
+- **Direct, human copy:** Lead headings with user outcomes, keep headlines whole without `<br><em>` italic splits, and avoid em-dashes or spaced en-dashes in generated UI copy.
+- **Calibrated motion:** Name explicit transition properties (`transition-[background-color,border-color,color,transform,box-shadow]`), never `transition: all` or `transition-all`. Use brisk `150ms` to `220ms` ease-out (`--ease-standard: cubic-bezier(0.22, 1, 0.36, 1)`) and honor `prefers-reduced-motion: reduce`.
 
-- **Primitives:** Button (primary, secondary, ghost, soft), Card, Pill,
-  Dialog/Sheet, Drawer, Tabs, SegmentedControl, Checkbox, form controls,
-  Popover, Command, DropdownMenu, Tooltip, Collapsible, Skeleton, Kbd, toast.
-- **Domain:**
-  - `BadgeSeal`: earned badges only. `level={0}` renders the dashed "not yet"
-    seal.
-  - `LevelMeter`: a rating. Never use a seal for a rating.
-  - `SkillLadder` & `ProgressBar`: visual 4-step level ladder and next-badge
-    progress bar used on Home and My skills.
-  - `StatusPill`: labels and tones come from
-    `src/lib/lifecycle-presentation.ts`.
-  - `DueLabel`: shows dates, not countdowns.
-  - Also: `PersonAvatar`, `PersonChip`, `CriteriaChecklist`, `CoverageDots`,
-    `LevelPicker`, `IndicatorRow`, `AssistantNote` and `AssistantPreRead`.
+## Unified Visual Primitives (`@repo/ui`)
 
-## Behavior rules
+- **Core Primitives:** `Button`, `Card`, `Checkbox`, `Command`, `Dialog`, `Drawer`, `DropdownMenu`, `EmptyState`, `Field`, `FieldHint`, `Input`, `Label`, `NativeSelect`, `Popover`, `SectionLabel` (sentence-case `<h2>`), `SegmentedControl`, `Separator`, `SheetContent`, `Skeleton`, `Tabs`, `Textarea`, `Tooltip`, `Toaster`.
+- **Plan & Growth Primitives:**
+  - `PlanTierBadge` & `PLAN_TIER_META`: Unmistakable icon + color + horizon presentation for `point_in_time`, `tactical`, and `strategic` plans (supports `inline` typographic mode for cards and `rail` accent helpers).
+  - `SkillLevelTrack`: Unified 4-step plain-English horizontal progress track (`Learning`, `With support`, `Independent`, `Teaching`) with active observation progress and target level marker.
+  - `KpiProgressRow`: Baseline -> current -> target readout (`tabular-nums`), directional delta, progress bar, inline SVG sparkline for checkpoints, and optional action slot (such as an inline checkpoint update trigger).
+  - `AttributeRollupBar`: Aggregate Attribute readiness bar (`0` to `100` readiness score, skills at target ratio, optional 30-day delta, and expandable/linked skill summary).
+  - `BadgeSeal`: Strictly reserved for earned badges and badge receipts. Never use a seal as a rating or unfinished progress indicator.
+- **Coaching & Governance Primitives:** `BrandLockup`, `CatalystMark`, `PersonAvatar`, `PersonChip`, `LevelPicker`, `LevelMeter`, `IndicatorRow`, `DueLabel`, `StatusPill` (table cells only), `AssistantNote`, `AssistantPreRead`.
 
-- **Lifecycle buttons come only from the view's `actions` array.** An action
-  that isn't available is absent, not disabled.
-- **Signing is never optimistic.** It shows "Posting to the record…", then the
-  receipt. On failure: "Not signed. Nothing was posted. Try again." Everything
-  else may be optimistic and offer an Undo toast.
-- **Expiry never creates anxiety.** Show a date, not a countdown ("Open until
-  Mon 30 Nov"); within three days a warning-toned dot; never red, never a
-  ticking timer. A closed request always offers a way back.
-- **Keyboard:** `⌘K` palette (people, skills, "I saw this: Daniel"); `G`
-  then `H`/`I`/`D`/`P` to go; `L` to log, `O` to observe; `J`/`K` and `Enter`
-  in To sign. Single keys are off while typing.
-- **The assistant** always uses a dashed info-tinted border and the label
-  "Assistant pre-read. An automated check; you decide."
-  - Never pre-tick or pre-fill anything.
-  - It only offers chips the human accepts.
-  - Call `support.advisorySeen` when a check is shown.
-- **No leaderboards, ranks, streaks or totals of people.** Team views show
-  coverage only.
-- **Avoid "AI slop":** gradient blobs, emoji, decorative icon-in-circle tiles,
-  stat-card dashboards, centered heroes, and uniform card grids where a list
-  reads better.
-- **Tactile & editorial micro-details:**
-  - `MasteryRing` SVG arcs smoothly morph on state transitions (`prefers-reduced-motion` respected).
-  - Catalog Constellation and Landscape charts share linked hover focus and
-    instant tooltips (`packages/ui/src/components/overlays.tsx`) — never raw
-    native `title=` lag.
-  - Range controls in Tenant Policy (`/admin/policy`) use `.folio-range` styled
-    tracks and thumbs (`packages/ui/src/styles/tokens.css`).
-  - Voice-to-note dictation (`apps/web/src/lib/voice-capture.ts`)
-    runs strictly on-device, shows a live calm waveform + split-cue pill when
-    splitting into "What I saw" and "Try next time", and never auto-submits.
-  - Destructive catalog/playbook removals require explicit two-step inline
-    confirmation ("Remove" → "Confirm remove").
+## Domain Behavior Rules
 
-## Copy
+- **Lifecycle buttons come strictly from the server `actions` array.** Unavailable actions are omitted, never disabled.
+- **Signing an observation is never optimistic.** Show "Posting to the record..." until confirmed, then the receipt. Non-ledger actions (like toggling a plan task) may be optimistic with an Undo toast.
+- **No leaderboards, ranks, streaks, or comparisons between people.** Team views show coaching coverage and active plans only.
+- **Expiry without anxiety:** Show calm dates ("Open until Mon 30 Nov") with a warning dot within 3 days; never red, never ticking timers.
+- **Assistant clarity:** Dashed `info` border with "Automated privacy check. You decide." Never pre-fills or clears text automatically.
 
-Plain, adult, second person. Name people, not roles. No exclamation marks and
-no "Great job!". Prefer "record" to "points". The assistant says "appears to"
-and never "I". Use plain words, not internal terms: "Ask for feedback", "Give
-feedback", "My skills", "Feedback requests", "People I coach", "times observed",
-"How this was earned" (the [glossary](../../CONTEXT.md) maps them). The product
-name comes from `src/lib/brand.ts`.
+## Accessibility & Responsive Verification
 
-## Accessibility
-
-- Visible focus rings.
-- `LevelPicker` uses radio semantics.
-- Dialogs trap focus. Review opens with focus on **Go back**.
-- `aria-live="polite"` for autosave and assistant results; `role="alert"` for
-  sign failures.
-- Hit targets are at least 44px on touch.
-- State is never conveyed by color alone.
-- Respect reduced motion, the colour scheme and 200% zoom.
-
-## Layout
-
-- Page frame: 16/24/32px gutters, content capped at 1200px.
-- Under 768px: dialogs become bottom drawers, tables become stacked rows, and
-  the sign form becomes one scrolling accordion.
-- From 1024px: the full sidebar; To sign and the sign screen use two panes.
-
-## Look before you ship
-
-With the API (:4400) and Vite (:5400) running:
+- Visible Cobalt focus rings, radio semantics for `LevelPicker`, trapped focus in dialogs, `aria-live="polite"` for autosave/assistant status, `role="alert"` for sign failures, `>= 44px` hit targets on touch.
+- Desktop layout cap `1240px` (`780px` reading/forms). Verify desktop (`1280x800`) and mobile (`390x844`) across both light and dark modes with zero horizontal overflow:
 
 ```bash
-pnpm --filter @repo/web screenshots                    # every persona, light/dark, desktop/mobile
-PERSONAS="Maya Chen" ROUTES=home,development THEMES=light VIEWPORTS=desktop \
-  pnpm --filter @repo/web screenshots                  # quick loop
+pnpm --filter @repo/web screenshots
 ```
-
-Then open the PNGs in `apps/web/screenshots/<persona>/` and check spacing,
-hierarchy, alignment, truncation and dark mode before you call UI work done.

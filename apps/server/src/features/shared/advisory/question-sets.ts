@@ -110,7 +110,7 @@ export const privacyScreen = {
     if (flagged.length > 0) {
       return {
         effect: 'escalate',
-        rationale: `Escalated to compliance: ${flagged.map((f) => f.label.toLowerCase()).join(' and ')} (≥${flag}). Not something to edit away.`,
+        rationale: `Escalated to an admin: ${flagged.map((f) => f.label.toLowerCase()).join(' and ')} (≥${flag}). Not something to edit away.`,
         findings,
       };
     }

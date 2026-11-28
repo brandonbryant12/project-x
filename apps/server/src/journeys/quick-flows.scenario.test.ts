@@ -35,26 +35,72 @@ layer(ScenarioLayer, { timeout: 60_000 })('simplified coaching flows', (it) => {
 
       const plan = yield* api.development.createPlan({
         payload: {
+          tier: 'tactical',
           title: 'Build client discovery',
           intent: '',
           periodStart: '2026-11-16' as IsoDate,
-          periodEnd: '2027-05-16' as IsoDate,
-          focusSkills: [{ skillId: first.id, targetLevel: 2 }],
+          periodEnd: '2026-12-21' as IsoDate,
+          skills: [{ skillId: first.id, role: 'primary', targetLevel: 2 }],
+          initialActivities: [
+            {
+              templateId: null,
+              title: 'Open three reviews with a goals question',
+              description: '',
+              taskKind: 'practice',
+              targetSkillIds: [first.id],
+              dueOn: null,
+              intendedObserverId: null,
+              intendedMode: null,
+            },
+          ],
+          initialKpis: [
+            {
+              name: 'Reviews opened with a goals question',
+              metricKind: 'percentage',
+              unit: '%',
+              direction: 'higher_is_better',
+              baselineValue: 20,
+              targetValue: 80,
+            },
+          ],
         },
       });
       assert.strictEqual(plan.status, 'active');
-      assert.strictEqual(plan.focusSkills.length, 1);
+      assert.strictEqual(plan.skills.length, 1);
+
+      // I36: ticking a task off and recording a KPI move the plan, never the ledger.
+      const db = yield* Db;
+      const creditsBefore = (yield* db.select().from(schema.creditEntry)).length;
+      const task = plan.activities[0];
+      const kpi = plan.kpis[0];
+      assert.isDefined(task);
+      assert.isDefined(kpi);
+      if (!task || !kpi) return;
+      yield* api.development.activityEvent({
+        params: { id: task.id },
+        payload: { event: 'COMPLETE' },
+      });
+      const checkpointed = yield* api.development.recordKpiCheckpoint({
+        params: { id: plan.id, kpiId: kpi.id },
+        payload: { recordedOn: '2026-11-16' as IsoDate, value: 55 },
+      });
+      assert.strictEqual(checkpointed.kpis[0]?.currentValue, 55);
+      assert.strictEqual(checkpointed.activities[0]?.status, 'done');
+      assert.strictEqual((yield* db.select().from(schema.creditEntry)).length, creditsBefore);
 
       const updated = yield* api.development.updatePlan({
         params: { id: plan.id },
         payload: {
-          focusSkills: [
-            { skillId: first.id, targetLevel: 2 },
-            { skillId: second.id, targetLevel: 3 },
+          skills: [
+            { skillId: first.id, role: 'primary', targetLevel: 2 },
+            { skillId: second.id, role: 'secondary', targetLevel: 3 },
           ],
         },
       });
-      assert.strictEqual(updated.focusSkills.length, 2);
+      assert.deepStrictEqual(
+        updated.skills.map((s) => s.role),
+        ['primary', 'secondary'],
+      );
     }),
   );
 
@@ -69,7 +115,7 @@ layer(ScenarioLayer, { timeout: 60_000 })('simplified coaching flows', (it) => {
       const priya = observers[0]!;
 
       const dev = yield* api.development.mine();
-      const focusSkill = dev.plan!.focusSkills[0]!.skill;
+      const focusSkill = dev.activePlans.find((p) => p.tier === 'tactical')!.primarySkill!;
 
       // Privacy screening still blocks client PII on quick requests.
       const held = yield* api.observations
@@ -154,6 +200,20 @@ layer(ScenarioLayer, { timeout: 60_000 })('simplified coaching flows', (it) => {
       const detail = yield* api.catalog.skill({ params: { slug: focusSkill.slug } });
       assert.isAtLeast(detail.rarePairings.length, 1);
 
+      // I31: only a tenant admin may change the badge rules.
+      const policyChange = {
+        badgeCriteria: {
+          minDemonstrations: 3,
+          minObservers: 2,
+          minFirstHandShare: 0.5,
+          minSpanDays: 28,
+        },
+        observationWindowDays: 21,
+        reason: 'Move pilot cohort to enterprise rigor',
+      };
+      const notAdmin = yield* api.admin.updatePolicy({ payload: policyChange }).pipe(Effect.flip);
+      assert.strictEqual(notAdmin._tag, 'Forbidden');
+
       // Tenant admin configures badge rigor policy and authors a custom skill + playbook resource.
       yield* signInAs('Rhea Castillo');
       const policy = yield* api.admin.policy();
@@ -227,26 +287,6 @@ layer(ScenarioLayer, { timeout: 60_000 })('simplified coaching flows', (it) => {
         params: { id: authored.id, resourceId: resId },
       });
       assert.strictEqual(afterRemove.resources.length, 0);
-
-      // Verify the Postgres @alchemy.run/domain event journal captured all core domain facts with zero PII.
-      const db = yield* Db;
-      const journaled = yield* db.select().from(schema.domainEvent);
-      const tags = new Set(journaled.map((row) => row.eventTag));
-      for (const expectedTag of [
-        'ObservationSigned',
-        'DemonstrationRecorded',
-        'BadgeAwarded',
-        'TenantPolicyUpdated',
-        'SkillPublished',
-        'PlaybookResourceAttached',
-        'PlaybookResourceRemoved',
-      ]) {
-        assert.isTrue(tags.has(expectedTag), `expected domain_event tag ${expectedTag}`);
-      }
-      const serialized = JSON.stringify(journaled);
-      assert.isFalse(serialized.includes('Grace paused'));
-      assert.isFalse(serialized.includes('Mrs. Patterson'));
-      assert.isFalse(serialized.includes('4417 2291'));
     }),
   );
 });

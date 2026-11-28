@@ -43,7 +43,7 @@ const HOLDING_EVENT: Readonly<
 const HOLD_REASONS: Readonly<Record<'HOLD' | 'ESCALATE', string>> = {
   HOLD: 'Held for privacy. This appears to include client details, so it has not been shared with anyone.',
   ESCALATE:
-    'Sent to compliance. It appears to describe a client complaint or a specific recommendation.',
+    'Sent to an admin. It appears to describe a client complaint or a specific recommendation.',
 };
 
 /** Background (after commit): the assistant privacy screen may hold or escalate available text. */

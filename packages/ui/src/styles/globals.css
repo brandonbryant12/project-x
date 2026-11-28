@@ -1,9 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@fontsource-variable/geist';
-@import '@fontsource-variable/geist-mono';
-@import '@fontsource-variable/newsreader/opsz.css';
-@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/plus-jakarta-sans';
 @import './tokens.css';
 
 @source '../';
@@ -29,9 +27,7 @@
   }
   /*
    * Grid items may shrink below their content's min-content width, so a
-   * truncated line or a nowrap chip never widens the page. Without this, an
-   * implicit grid column grows to its longest unbreakable line and the page
-   * scrolls sideways on a phone (asserted at 360-1280px by the screenshot spec).
+   * truncated line never widens the page horizontally on mobile viewports.
    */
   .grid > * {
     min-width: 0;
@@ -55,7 +51,7 @@
   }
 }
 
-/* Precision Folio range slider for policy & threshold controls. */
+/* Precision range slider for policy and threshold controls. */
 .folio-range {
   -webkit-appearance: none;
   appearance: none;
@@ -69,7 +65,7 @@
     var(--color-line) 100%
   );
   outline: none;
-  transition: opacity 150ms var(--ease-standard);
+  transition: opacity 160ms var(--ease-standard);
 }
 .folio-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -82,17 +78,17 @@
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition:
-    transform 150ms var(--ease-settle),
-    box-shadow 150ms var(--ease-standard),
-    border-color 150ms var(--ease-standard);
+    transform 160ms var(--ease-settle),
+    box-shadow 160ms var(--ease-standard),
+    border-color 160ms var(--ease-standard);
 }
 .folio-range::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-primary) 16%, transparent);
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-primary) 18%, transparent);
 }
 .folio-range::-webkit-slider-thumb:active {
   transform: scale(1.02);
-  box-shadow: 0 0 0 6px color-mix(in oklch, var(--color-primary) 22%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--color-primary) 24%, transparent);
 }
 .folio-range::-moz-range-thumb {
   width: 18px;
@@ -103,11 +99,11 @@
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition:
-    transform 150ms var(--ease-settle),
-    box-shadow 150ms var(--ease-standard);
+    transform 160ms var(--ease-settle),
+    box-shadow 160ms var(--ease-standard);
 }
 .folio-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-primary) 26%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-primary) 28%, transparent);
 }
 .folio-range:disabled {
   cursor: not-allowed;
@@ -120,14 +116,13 @@
 }
 
 /*
- * Phones zoom the page into any field set below 16px. Unlayered on purpose so
- * it outranks the text-* utilities on touch screens only; narrative fields are
- * already larger.
+ * Phones zoom the page into any field set below 16px. Unlayered so it outranks
+ * text utilities on touch screens only.
  */
 @media (pointer: coarse) {
   input:not([type='checkbox'], [type='radio']),
   select,
-  textarea:not(.narrative) {
+  textarea {
     font-size: 16px;
   }
 }
@@ -136,20 +131,24 @@
   font-variant-numeric: tabular-nums;
 }
 
-@utility narrative {
-  font-family: var(--font-serif);
-  font-size: var(--text-narrative);
-  line-height: var(--text-narrative--line-height);
-  font-optical-sizing: auto;
+@utility display-heading {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
 }
 
+@utility narrative {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  max-width: 65ch;
+}
+
+/* Legacy utility aliases preserved cleanly without dotted paper or serif italics */
 @utility folio-paper {
-  background-image: radial-gradient(var(--folio-dot) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-color: var(--color-canvas);
 }
 
 @utility editorial-serif {
-  font-family: var(--font-serif);
-  font-optical-sizing: auto;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
 }

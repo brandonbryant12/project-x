@@ -39,8 +39,7 @@ const stillTrue = Effect.fn('notifications.stillTrue')(function* (row: Row, at: 
       .from(schema.observation)
       .where(eq(schema.observation.id, row.entityId as typeof schema.observation.$inferSelect.id));
     if (!o) return false;
-    if (row.kind === 'observation_signed')
-      return o.status === 'signed' || o.status === 'under_review';
+    if (row.kind === 'observation_signed') return o.status === 'signed';
     if (row.kind === 'observation_returned') return o.status === 'returned';
     return (o.status === 'requested' || o.status === 'drafting') && o.dueAt > at;
   }

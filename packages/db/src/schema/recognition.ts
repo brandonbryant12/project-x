@@ -49,14 +49,8 @@ import {
 import { interaction } from './development.ts';
 import { personFk, personPosition, reportingLine } from './directory.ts';
 
-const LIVE_OBSERVATION_STATES = [
-  'requested',
-  'drafting',
-  'returned',
-  'signed',
-  'under_review',
-] as const;
-const SIGNED_STATES = ['signed', 'under_review', 'voided'] as const;
+const LIVE_OBSERVATION_STATES = ['requested', 'drafting', 'returned', 'signed'] as const;
+const SIGNED_STATES = ['signed', 'voided'] as const;
 
 /**
  * An eligible observer's account of an interaction. Only SIGN posts credit
@@ -79,7 +73,7 @@ export const observation = pgTable(
     basisDesignationId: text('basis_designation_id').$type<DesignationId>(),
     mode: text('mode').notNull(),
     status: text('status').notNull(),
-    /** "What I saw" — content (retention class `narrative`); null once purged. */
+    /** "What I saw" — content; null once purged. */
     narrativeSaw: text('narrative_saw'),
     narrativeNext: text('narrative_next'),
     /** SHA-256 of the signed narrative; survives purges. */

@@ -9,8 +9,8 @@ import { seedWorld } from '../scripts/seed-world.ts';
 import { ScenarioLayer, SCENARIO_NOW, atScenarioTime, signInAs } from '../test/harness.ts';
 
 /**
- * Journey: a leader leaves the firm and a tenant admin deprovisions them
- * (docs/runbooks/deprovisioning.md). Protects I30: in one audited transaction
+ * Journey: a leader leaves the firm and a tenant admin deprovisions them.
+ * Protects I30: in one audited transaction
  * their sessions are gone, every open edge and grant is closed, requests
  * waiting on them are released so the requester can ask someone else, their
  * reports are returned as `manager_departed` findings, and their signed
@@ -55,10 +55,7 @@ layer(ScenarioLayer, { timeout: 60_000 })('deprovision a leaver', (it) => {
         .select({ id: schema.observation.id, status: schema.observation.status })
         .from(schema.observation)
         .where(
-          and(
-            eq(schema.observation.observerId, leo),
-            inArray(schema.observation.status, ['signed', 'under_review']),
-          ),
+          and(eq(schema.observation.observerId, leo), eq(schema.observation.status, 'signed')),
         );
       assert.isAbove(history.length, 0, 'Leo has signed history');
       const creditsBefore = yield* db

@@ -3,7 +3,7 @@ import { Button, Field, FieldHint, Label, NativeSelect, Textarea } from '@repo/u
 import { useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog.tsx';
 
-/** Events that ask the person "why" — the note becomes part of the record (ADR 0015). */
+/** Events that ask the person "why" so the note becomes part of the record (ADR 0015). */
 export const NOTE_EVENTS = {
   RETURN: {
     label: 'Send back',
@@ -15,24 +15,12 @@ export const NOTE_EVENTS = {
     label: 'Decline',
     title: 'Decline this request',
     description: 'They will be able to ask someone else.',
-    presets: ['I wasn’t there', 'Not enough to go on', 'Someone else is better placed'],
-  },
-  REQUEST_REVIEW: {
-    label: 'Ask for a review',
-    title: 'Ask for a review',
-    description: 'A reviewer will look at this observation. Credit stands while it is reviewed.',
-    presets: [] as ReadonlyArray<string>,
+    presets: ['I was not there', 'Not enough to go on', 'Someone else is better placed'],
   },
   VOID: {
     label: 'Void',
     title: 'Void this observation',
     description: 'Voiding reverses its credit and is recorded with your reason.',
-    presets: [] as ReadonlyArray<string>,
-  },
-  UPHOLD: {
-    label: 'Uphold',
-    title: 'Uphold this observation',
-    description: 'The observation stands as signed.',
     presets: [] as ReadonlyArray<string>,
   },
 } as const satisfies Partial<Record<ObservationEventType, unknown>>;
@@ -55,7 +43,6 @@ export const NoteEventDialog = ({
   if (!event) return null;
   const spec = NOTE_EVENTS[event];
   const text = preset && preset !== 'Other' ? `${preset}${note ? `. ${note}` : ''}` : note;
-  const required = event !== 'UPHOLD';
   return (
     <ResponsiveDialog
       open
@@ -101,12 +88,8 @@ export const NoteEventDialog = ({
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={pending || (required && text.trim().length < 3)}
-          >
-            {pending ? 'Saving…' : spec.label}
+          <Button type="submit" variant="primary" disabled={pending || text.trim().length < 3}>
+            {pending ? 'Saving...' : spec.label}
           </Button>
         </div>
       </form>

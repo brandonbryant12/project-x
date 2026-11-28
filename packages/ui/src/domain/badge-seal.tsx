@@ -3,9 +3,9 @@ import { cn } from '../lib/cn.ts';
 import { domainStyle } from './skill-domain.ts';
 
 /**
- * BadgeSeal — an embossed stamp, not a medal (ux-brief §4).
- * Level is encoded twice: outer arcs (1-4 filled) and fill treatment. Level 4
- * adds a brass ring. `level={0}` renders the "not yet earned" dashed outline.
+ * BadgeSeal — strictly reserved for earned skill badges and badge receipts.
+ * Never use as a rating or unfinished progress meter (use `SkillLevelTrack`
+ * or `LevelMeter` instead). Level 4 adds a recognition gold ring (`--medal`).
  */
 export interface BadgeSealProps {
   readonly level: 0 | 1 | 2 | 3 | 4;
@@ -66,7 +66,7 @@ export const BadgeSeal = ({
         {earned ? (
           <>
             {level === 4 ? (
-              <circle cx="32" cy="32" r="31.25" stroke="var(--color-brass)" strokeWidth="1.5" />
+              <circle cx="32" cy="32" r="31.25" stroke="var(--color-medal)" strokeWidth="1.75" />
             ) : null}
             {SEGMENTS.map((d, i) => (
               <path
@@ -90,7 +90,7 @@ export const BadgeSeal = ({
               cy="32"
               r="18.5"
               stroke={level >= 3 ? 'var(--hue-on-solid)' : 'var(--hue-solid)'}
-              strokeOpacity="0.35"
+              strokeOpacity="0.3"
               strokeWidth="0.75"
               strokeDasharray="1 2"
             />
@@ -109,7 +109,7 @@ export const BadgeSeal = ({
       {showGlyph ? (
         <Glyph
           aria-hidden
-          strokeWidth={1.5}
+          strokeWidth={1.75}
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
           style={{
             width: size * 0.3,

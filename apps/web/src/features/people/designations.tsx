@@ -2,6 +2,7 @@ import type { DesignationView, PersonSummary } from '@repo/api';
 import { MAX_DESIGNATION_DAYS, type IsoDate, type PersonId } from '@repo/domain';
 import {
   Button,
+  Card,
   cn,
   Field,
   FieldHint,
@@ -59,14 +60,14 @@ const ColleaguePicker = ({
       />
       {results.isFetching && people.length === 0 ? <Skeleton className="h-12" /> : null}
       {people.length > 0 ? (
-        <div role="radiogroup" aria-label="Colleague" className="grid gap-1">
+        <div role="radiogroup" aria-label="Colleague" className="grid gap-1.5">
           {people.map((c) => (
             <label
               key={c.person.id}
               className={cn(
-                'flex min-h-11 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-colors',
+                'flex min-h-11 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-[background-color,border-color] duration-150',
                 value === c.person.id
-                  ? 'border-primary bg-primary-soft/40'
+                  ? 'border-primary bg-primary-soft/50'
                   : 'border-line hover:bg-sunken',
               )}
             >
@@ -79,10 +80,10 @@ const ColleaguePicker = ({
               />
               <PersonAvatar person={c.person} size="sm" />
               <span className="grid min-w-0">
-                <span className="truncate text-ui font-medium text-ink">
+                <span className="truncate text-body font-medium text-ink">
                   {c.person.displayName}
                 </span>
-                <span className="truncate text-meta text-ink-3">
+                <span className="truncate text-sm text-ink-3">
                   {[c.person.title, c.location].filter(Boolean).join(' · ')}
                 </span>
               </span>
@@ -91,7 +92,7 @@ const ColleaguePicker = ({
         </div>
       ) : null}
       {query.length >= 2 && results.isSuccess && people.length === 0 ? (
-        <FieldHint>Nobody matches “{query}”.</FieldHint>
+        <FieldHint>Nobody matches "{query}".</FieldHint>
       ) : null}
     </Field>
   );
@@ -128,7 +129,7 @@ const DesignateDialog = ({
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title={`Ask someone to observe ${firstName(subject)}`}
-      description={`A colleague who sees ${firstName(subject)}’s work can observe and sign, from today for up to ${MAX_DESIGNATION_DAYS} days. ${firstName(subject)} sees who it is.`}
+      description={`A colleague who sees ${firstName(subject)}'s work can observe and sign, from today for up to ${MAX_DESIGNATION_DAYS} days. ${firstName(subject)} sees who it is.`}
     >
       <form
         className="grid gap-5"
@@ -161,7 +162,7 @@ const DesignateDialog = ({
           <FieldHint>At most {MAX_DESIGNATION_DAYS} days. You can end it sooner.</FieldHint>
         </Field>
         {error ? (
-          <p role="alert" className="text-ui text-danger-ink">
+          <p role="alert" className="text-body text-danger-ink">
             Not saved. {error}
           </p>
         ) : null}
@@ -174,7 +175,7 @@ const DesignateDialog = ({
             variant="primary"
             disabled={!observerId || !windowOk || designate.isPending}
           >
-            {designate.isPending ? 'Saving…' : 'Ask them to observe'}
+            {designate.isPending ? 'Saving...' : 'Ask them to observe'}
           </Button>
         </div>
       </form>
@@ -190,11 +191,11 @@ const DesignationRow = ({ d }: { readonly d: DesignationView }) => {
   });
   const by = d.designatedBy.id === me ? 'you' : d.designatedBy.displayName;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
       <PersonAvatar person={d.observer} size="sm" />
       <div className="min-w-0 flex-1 basis-48">
-        <p className="text-ui text-ink">{d.observer.displayName}</p>
-        <p className="text-meta text-ink-3">
+        <p className="text-body font-medium text-ink">{d.observer.displayName}</p>
+        <p className="text-sm text-ink-3 tabular">
           Asked by {by} · {formatDate(d.validFrom)} to {formatDate(d.validTo)}
         </p>
       </div>
@@ -232,27 +233,29 @@ export const DesignationsSection = ({
   const active = rows.filter((d) => d.active);
   const past = rows.filter((d) => !d.active).slice(0, 5);
   return (
-    <section className="mt-12 grid gap-3" aria-labelledby="designations">
-      <div className="flex items-center justify-between gap-3">
+    <section className="grid gap-3" aria-labelledby="designations">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionLabel id="designations">Asked to observe</SectionLabel>
         {canDesignate ? (
-          <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
             <PlusIcon /> Ask someone to observe
           </Button>
         ) : null}
       </div>
-      <p className="max-w-[60ch] text-ui text-ink-2">
+      <p className="max-w-prose text-body text-ink-2">
         A colleague who works alongside {firstName(subject)} can observe and sign while they are
         listed here, for up to {MAX_DESIGNATION_DAYS} days.
       </p>
       {rows.length > 0 ? (
-        <ul className="divide-y divide-line border-y border-line">
-          {[...active, ...past].map((d) => (
-            <DesignationRow key={d.id} d={d} />
-          ))}
-        </ul>
+        <Card className="px-5">
+          <ul className="divide-y divide-line">
+            {[...active, ...past].map((d) => (
+              <DesignationRow key={d.id} d={d} />
+            ))}
+          </ul>
+        </Card>
       ) : (
-        <p className="text-ui text-ink-3">Nobody else has been asked.</p>
+        <p className="text-body text-ink-3">Nobody else has been asked.</p>
       )}
       {canDesignate ? (
         <DesignateDialog

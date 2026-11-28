@@ -39,22 +39,23 @@ export const ReviseEvidenceDialog = ({
       open={interactionId !== null}
       onOpenChange={(o) => !o && onClose()}
       title="Revise your reflection"
-      description="Held for privacy. This appears to include client details, so it hasn’t been shared with anyone. Remove names and account information to send it."
+      description="Held for privacy. This appears to include client details, so it has not been shared with anyone. Remove names and account numbers to send it."
     >
       {view.data ? (
         <form
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (interactionId)
+            if (interactionId) {
               revise.mutate({
                 params: { id: interactionId as never },
                 payload: { body: text.trim() },
               });
+            }
           }}
         >
           {view.data.evidence?.holdReason ? (
-            <p className="text-ui text-ink-2">{view.data.evidence.holdReason}</p>
+            <p className="text-body text-ink-2">{view.data.evidence.holdReason}</p>
           ) : null}
           <Field>
             <Label htmlFor="revise-body">What happened</Label>
@@ -64,9 +65,9 @@ export const ReviseEvidenceDialog = ({
               value={text}
               onChange={(e) => setBody(e.target.value)}
             />
-            <FieldHint>Describe what you did, not who the client was.</FieldHint>
+            <FieldHint>Describe what you did, never who the client was.</FieldHint>
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -75,7 +76,7 @@ export const ReviseEvidenceDialog = ({
               variant="primary"
               disabled={text.trim().length < 10 || revise.isPending}
             >
-              {revise.isPending ? 'Checking…' : 'Send for privacy check'}
+              {revise.isPending ? 'Checking...' : 'Send for privacy check'}
             </Button>
           </div>
         </form>

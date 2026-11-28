@@ -1,4 +1,11 @@
-import type { InteractionKind, SkillDomain, SkillResource } from '@repo/domain';
+import type {
+  AttributeCategory,
+  InteractionKind,
+  KpiTemplate,
+  Level,
+  SkillDomain,
+  SkillResource,
+} from '@repo/domain';
 
 /**
  * Starter catalog for a wealth-management firm (fictional content, written to
@@ -13,11 +20,26 @@ export interface SeedSkill {
   readonly outcome: string;
   readonly tags: ReadonlyArray<string>;
   readonly resources?: ReadonlyArray<SkillResource>;
+  readonly suggestedKpis?: ReadonlyArray<KpiTemplate>;
   readonly levels: readonly [SeedLevel, SeedLevel, SeedLevel, SeedLevel];
 }
 interface SeedLevel {
   readonly summary: string;
   readonly indicators: ReadonlyArray<readonly [lineageKey: string, text: string]>;
+}
+
+export interface SeedAttribute {
+  readonly slug: string;
+  readonly name: string;
+  readonly category: AttributeCategory;
+  readonly summary: string;
+  readonly targetRoles: ReadonlyArray<string>;
+  readonly recommendedKpis: ReadonlyArray<KpiTemplate>;
+  readonly skills: ReadonlyArray<{
+    readonly slug: string;
+    readonly weight: number;
+    readonly expectedLevel: Level;
+  }>;
 }
 
 export const SEED_SKILLS: ReadonlyArray<SeedSkill> = [
@@ -29,6 +51,17 @@ export const SEED_SKILLS: ReadonlyArray<SeedSkill> = [
       'Uncovers what a client actually wants their money to do, before talking about products.',
     outcome: 'Client trust',
     tags: ['core', 'client-facing', 'meetings', 'new-clients'],
+    suggestedKpis: [
+      {
+        name: 'Discovery-to-plan conversion rate',
+        description: 'Share of new discovery households adopting a written plan within 30 days.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 42,
+        suggestedTarget: 70,
+      },
+    ],
     resources: [
       {
         id: 'res_disc_l2_script',
@@ -149,6 +182,26 @@ export const SEED_SKILLS: ReadonlyArray<SeedSkill> = [
     summary: 'Helps clients stay the course when markets or emotions push them off it.',
     outcome: 'Client retention through volatility',
     tags: ['common', 'volatility', 'retention', 'client-facing'],
+    suggestedKpis: [
+      {
+        name: 'Proactive volatility check-in calls',
+        description: 'Weekly proactive outreach calls completed during market swings.',
+        metricKind: 'number',
+        unit: 'calls/wk',
+        direction: 'higher_is_better',
+        suggestedBaseline: 2,
+        suggestedTarget: 6,
+      },
+      {
+        name: 'Clients staying invested post-call',
+        description: 'Percentage of anxious clients staying on plan after coaching outreach.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 72,
+        suggestedTarget: 90,
+      },
+    ],
     resources: [
       {
         id: 'res_beh_l2_guide',
@@ -253,6 +306,18 @@ export const SEED_SKILLS: ReadonlyArray<SeedSkill> = [
     summary: 'Is open about fees, conflicts and limits, so clients never feel surprised.',
     outcome: 'Client trust',
     tags: ['core', 'trust', 'fees', 'conflicts'],
+    suggestedKpis: [
+      {
+        name: 'Reviews opening with fee discussion',
+        description:
+          'Percentage of annual reviews where fees are raised proactively in the first 10 minutes.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 25,
+        suggestedTarget: 80,
+      },
+    ],
     resources: [
       {
         id: 'res_trust_l2_script',
@@ -428,6 +493,260 @@ export const SEED_SKILLS: ReadonlyArray<SeedSkill> = [
           ['l4-culture', 'Makes observation part of how the team works'],
         ],
       },
+    ],
+  },
+  {
+    slug: 'complex-case-collaboration',
+    name: 'Complex case collaboration',
+    domain: 'planning_advice',
+    summary: 'Coordinates tax, estate, and lending specialists into one coherent household plan.',
+    outcome: 'Holistic wealth advice',
+    tags: ['common', 'specialists', 'private-wealth', 'planning'],
+    suggestedKpis: [
+      {
+        name: 'Joint specialist client meetings',
+        description:
+          'Substantive household meetings co-led with a tax, estate, or lending specialist.',
+        metricKind: 'number',
+        unit: 'meetings/qtr',
+        direction: 'higher_is_better',
+        suggestedBaseline: 1,
+        suggestedTarget: 5,
+      },
+    ],
+    levels: [
+      {
+        summary: 'Prepares background briefs for specialist calls.',
+        indicators: [
+          ['l1-briefs', 'Shares an accurate household summary with the specialist beforehand'],
+          ['l1-captures-actions', 'Records follow-up actions from specialist conversations'],
+        ],
+      },
+      {
+        summary: 'Frames the household context and guides introductions cleanly.',
+        indicators: [
+          ['l2-frames-goals', 'Opens joint meetings by anchoring on the client’s stated goals'],
+          ['l2-translates', 'Translates specialist language back into plain household trade-offs'],
+          ['l2-coordinates', 'Keeps client, CPA, and attorney aligned on next steps'],
+        ],
+      },
+      {
+        summary: 'Orchestrates multi-disciplinary strategies seamlessly.',
+        indicators: [
+          ['l3-anticipates', 'Identifies complex tax or estate gaps before the client asks'],
+          ['l3-integrates', 'Integrates specialist recommendations into a single clear roadmap'],
+          ['l3-owns-decision', 'Helps the family weigh competing specialist trade-offs calmly'],
+        ],
+      },
+      {
+        summary: 'Raises complex-case standards across the practice.',
+        indicators: [
+          ['l4-playbooks', 'Creates reusable specialist briefing templates for the branch'],
+          ['l4-mentors-joint', 'Co-leads complex cases with developing advisors and debriefs'],
+          ['l4-network', 'Builds trusted relationships with external estate and tax partners'],
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'strategic-practice-leadership',
+    name: 'Strategic practice leadership',
+    domain: 'leadership',
+    summary:
+      'Elevates branch standards through calibration, peer learning, and role-model coaching.',
+    outcome: 'Sustained branch excellence',
+    tags: ['common', 'leadership', 'calibration', 'strategy'],
+    suggestedKpis: [
+      {
+        name: 'Direct reports observed every 30 days',
+        description: 'Percentage of team members receiving a first-hand observation each month.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 50,
+        suggestedTarget: 100,
+      },
+    ],
+    levels: [
+      {
+        summary: 'Participates actively in branch coaching routines.',
+        indicators: [
+          ['l1-prepares-huddle', 'Brings real practice examples to branch learning sessions'],
+          ['l1-tracks-cadence', 'Maintains a consistent observation cadence across direct reports'],
+        ],
+      },
+      {
+        summary: 'Aligns team goals with observable skill standards.',
+        indicators: [
+          ['l2-connects-kpis', 'Links branch KPI goals to specific observable advisor habits'],
+          ['l2-calibrates', 'Compares ratings with peer leaders to keep standards fair'],
+          ['l2-spotlights', 'Spotlights strong advisor behaviors during team meetings'],
+        ],
+      },
+      {
+        summary: 'Builds a self-reinforcing culture of real-work coaching.',
+        indicators: [
+          [
+            'l3-develops-designated',
+            'Develops senior advisors as designated observers for newer peers',
+          ],
+          ['l3-closes-gaps', 'Targets scarce firm skills with deliberate multi-quarter plans'],
+          [
+            'l3-sustains-rigor',
+            'Keeps feedback specific, timely, and balanced across the whole branch',
+          ],
+        ],
+      },
+      {
+        summary: 'Shapes firm-wide development standards.',
+        indicators: [
+          [
+            'l4-designs-programs',
+            'Designs cross-branch coaching initiatives tied to client outcomes',
+          ],
+          ['l4-mentors-leaders', 'Mentors new branch leaders on observation-led development'],
+          [
+            'l4-stewards-catalog',
+            'Contributes new observable indicators to the firm skill catalog',
+          ],
+        ],
+      },
+    ],
+  },
+];
+
+export const SEED_ATTRIBUTES: ReadonlyArray<SeedAttribute> = [
+  {
+    slug: 'client-advisory-mastery',
+    name: 'Client Advisory Mastery',
+    category: 'client_craft',
+    summary:
+      'Leads high-trust discovery, adapts goals-based plans live, and keeps households steady through market turbulence.',
+    targetRoles: ['Senior Financial Advisor', 'Lead Advisor'],
+    recommendedKpis: [
+      {
+        name: 'Discovery-to-plan conversion rate',
+        description: 'Share of discovery households adopting a formal written plan within 30 days.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 42,
+        suggestedTarget: 70,
+      },
+      {
+        name: 'Annual plan action follow-through',
+        description:
+          'Percentage of reviewed households completing agreed plan actions within 60 days.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 55,
+        suggestedTarget: 80,
+      },
+    ],
+    skills: [
+      { slug: 'client-discovery', weight: 2, expectedLevel: 3 },
+      { slug: 'goals-based-planning', weight: 2, expectedLevel: 3 },
+      { slug: 'behavioral-coaching', weight: 2, expectedLevel: 3 },
+    ],
+  },
+  {
+    slug: 'fiduciary-trust-clarity',
+    name: 'Fiduciary Trust & Clarity',
+    category: 'trust_excellence',
+    summary:
+      'Earns durable client confidence through proactive fee transparency and jargon-free explanations.',
+    targetRoles: ['Financial Advisor', 'Senior Financial Advisor'],
+    recommendedKpis: [
+      {
+        name: 'Reviews opening with fee discussion',
+        description: 'Percentage of annual reviews where fees and value are raised proactively.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 30,
+        suggestedTarget: 85,
+      },
+      {
+        name: 'Client plan clarity rating',
+        description: 'Average post-review clarity pulse score from client households.',
+        metricKind: 'rating',
+        unit: '/5',
+        direction: 'higher_is_better',
+        suggestedBaseline: 3.8,
+        suggestedTarget: 4.7,
+      },
+    ],
+    skills: [
+      { slug: 'transparency', weight: 2, expectedLevel: 3 },
+      { slug: 'explaining-simply', weight: 2, expectedLevel: 3 },
+    ],
+  },
+  {
+    slug: 'book-growth-stewardship',
+    name: 'Book Growth & Stewardship',
+    category: 'practice_growth',
+    summary:
+      'Deepens multi-generational household ties, runs disciplined book reviews, and coordinates complex specialist cases.',
+    targetRoles: ['Senior Financial Advisor', 'Lead Private Wealth Advisor'],
+    recommendedKpis: [
+      {
+        name: 'Next-gen family meetings held',
+        description:
+          'Dedicated planning conversations with adult children or heirs of client households.',
+        metricKind: 'number',
+        unit: 'meetings',
+        direction: 'higher_is_better',
+        suggestedBaseline: 1,
+        suggestedTarget: 6,
+      },
+      {
+        name: 'Warm client introductions',
+        description: 'Qualified introductions earned from existing advocate households.',
+        metricKind: 'number',
+        unit: 'intros',
+        direction: 'higher_is_better',
+        suggestedBaseline: 2,
+        suggestedTarget: 8,
+      },
+    ],
+    skills: [
+      { slug: 'relationship-deepening', weight: 2, expectedLevel: 3 },
+      { slug: 'book-stewardship', weight: 2, expectedLevel: 3 },
+      { slug: 'complex-case-collaboration', weight: 1, expectedLevel: 2 },
+    ],
+  },
+  {
+    slug: 'advisory-leadership',
+    name: 'Advisory Leadership',
+    category: 'leadership',
+    summary:
+      'Builds an observation-first coaching culture that elevates advisor judgment and branch standards.',
+    targetRoles: ['Branch Leader', 'Regional Director'],
+    recommendedKpis: [
+      {
+        name: 'Monthly first-hand observations given',
+        description: 'Live or reviewed advisor interactions observed and signed each month.',
+        metricKind: 'number',
+        unit: 'obs/mo',
+        direction: 'higher_is_better',
+        suggestedBaseline: 3,
+        suggestedTarget: 12,
+      },
+      {
+        name: 'Direct reports observed every 30 days',
+        description: 'Percentage of direct reports observed first-hand each month.',
+        metricKind: 'percentage',
+        unit: '%',
+        direction: 'higher_is_better',
+        suggestedBaseline: 50,
+        suggestedTarget: 100,
+      },
+    ],
+    skills: [
+      { slug: 'coaching-your-team', weight: 3, expectedLevel: 3 },
+      { slug: 'strategic-practice-leadership', weight: 2, expectedLevel: 3 },
+      { slug: 'behavioral-coaching', weight: 1, expectedLevel: 3 },
     ],
   },
 ];

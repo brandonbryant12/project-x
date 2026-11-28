@@ -1,6 +1,4 @@
-import * as Domain from '@alchemy.run/domain';
 import { schema } from '@repo/db';
-import { CoachingModel } from '@repo/domain';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -8,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Architecture invariants (docs/testing/invariants.md I2, I9, I23, I24, I33). They
+ * Architecture invariants (docs/testing/invariants.md I2, I9, I23, I24). They
  * read the source and schema, so they fail when code moves in a way that
  * breaks a rule.
  */
@@ -96,9 +94,5 @@ describe('architecture', () => {
       .toSorted();
     // Fails both ways: a new table without a writer, and a reserved table that gained one.
     expect(unwritten).toEqual(Object.keys(RESERVED).toSorted());
-  });
-
-  it('I33: CoachingModel passes @alchemy.run/domain static Domain.verify cleanly', () => {
-    expect(Domain.verify(CoachingModel)).toEqual([]);
   });
 });

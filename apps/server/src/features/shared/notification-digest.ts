@@ -74,7 +74,7 @@ export const digestCounts = Effect.fn('digest.counts')(function* (
         and(
           eq(schema.observation.tenantId, tenantId),
           inArray(schema.observation.subjectId, [...reports]),
-          inArray(schema.observation.status, ['signed', 'under_review']),
+          eq(schema.observation.status, 'signed'),
           gte(schema.observation.signedAt, since),
         ),
       );

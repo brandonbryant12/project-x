@@ -15,8 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "catalog:",
-    "@fontsource-variable/geist-mono": "catalog:",
-    "@fontsource-variable/newsreader": "catalog:",
+    "@fontsource-variable/plus-jakarta-sans": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "cmdk": "catalog:",

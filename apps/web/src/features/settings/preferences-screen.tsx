@@ -5,7 +5,7 @@ import { Page, PageHeader } from '@/components/page.tsx';
 import { useApiMutation } from '@/lib/api.ts';
 import { useSession } from '@/lib/session.ts';
 
-const Toggle = ({
+const PreferenceToggle = ({
   title,
   description,
   checked,
@@ -18,7 +18,7 @@ const Toggle = ({
   readonly disabled?: boolean;
   readonly onChange: (checked: boolean) => void;
 }) => (
-  <label className="flex min-h-11 cursor-pointer items-start gap-3 border-b border-line py-5 last:border-b-0 has-disabled:cursor-default">
+  <label className="flex min-h-11 cursor-pointer items-start gap-3.5 border-b border-line py-5 last:border-b-0 has-disabled:cursor-default">
     <input
       type="checkbox"
       className="mt-1 size-4 shrink-0 accent-(--color-primary)"
@@ -26,9 +26,9 @@ const Toggle = ({
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
     />
-    <span className="grid gap-0.5">
-      <span className="text-ui font-medium text-ink">{title}</span>
-      <span className="text-meta text-ink-3">{description}</span>
+    <span className="grid gap-1">
+      <span className="text-body font-medium text-ink">{title}</span>
+      <span className="max-w-prose text-sm text-ink-3">{description}</span>
     </span>
   </label>
 );
@@ -50,37 +50,43 @@ export const PreferencesScreen = ({ saved }: { readonly saved: NotificationPrefe
   const change = (patch: Partial<NotificationPreferences>) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
-    setStatus('Saving…');
+    setStatus('Saving...');
     update.mutate({ payload: next });
   };
+
   return (
     <Page width="reading">
-      <PageHeader
-        title="Notifications"
-        description="What reaches you outside the app. A message carries a name, a date and one link; never what anyone wrote."
-      />
-      <p aria-live="polite" className="-mt-4 mb-2 h-5 text-meta text-ink-3">
-        {status}
-      </p>
-      <Card className="px-5 md:px-6">
-        <Toggle
-          title="Email me when something waits on me"
-          description={`To ${session.email}: requests to observe you, observations signed or returned, proposals, and a reminder two days before a request closes. When off, everything still waits for you on Home.`}
-          checked={prefs.sendEmail}
-          onChange={(sendEmail) => change({ sendEmail })}
+      <div className="grid gap-5">
+        <PageHeader
+          title="Notifications"
+          description="Choose what reaches you outside the app. Every message carries a name, a date, and one link; never coaching text."
         />
-        <Toggle
-          title="Send me the weekly digest"
-          description={
-            prefs.sendEmail
-              ? "Monday morning, in your firm's time zone. Numbers and dates, one link per line. Skipped when there is nothing to say."
-              : 'Turn on email to receive it.'
-          }
-          checked={prefs.weeklyDigest && prefs.sendEmail}
-          disabled={!prefs.sendEmail}
-          onChange={(weeklyDigest) => change({ weeklyDigest })}
-        />
-      </Card>
+        <div className="flex items-center justify-between gap-2 text-sm text-ink-3">
+          <span>Signed in as {session.email}</span>
+          <span aria-live="polite" className="font-medium text-primary-ink">
+            {status}
+          </span>
+        </div>
+        <Card className="px-5 md:px-6">
+          <PreferenceToggle
+            title="Email me when something waits on me"
+            description={`Sent to ${session.email}: requests to observe you, observations signed or returned, coaching proposals, and a reminder two days before a request closes. When off, everything still waits for you on Home.`}
+            checked={prefs.sendEmail}
+            onChange={(sendEmail) => change({ sendEmail })}
+          />
+          <PreferenceToggle
+            title="Send me the weekly digest"
+            description={
+              prefs.sendEmail
+                ? "Monday morning in your firm's time zone. Numbers and dates, one link per line. Skipped when there is nothing to report."
+                : 'Turn on email notifications above to receive the weekly digest.'
+            }
+            checked={prefs.weeklyDigest && prefs.sendEmail}
+            disabled={!prefs.sendEmail}
+            onChange={(weeklyDigest) => change({ weeklyDigest })}
+          />
+        </Card>
+      </div>
     </Page>
   );
 };

@@ -1,18 +1,22 @@
 import { setup } from 'xstate';
+import { PLAN_TIER_CONFIG } from '../plans.ts';
+import type { PlanTier } from '../vocabulary.ts';
 import { defineLifecycle } from './lifecycle.ts';
 
 /**
- * DevelopmentPlan: a coachee's plan for a period. Agreed between the coachee and
- * their coach (or leader when they have no coach). A leader may endorse; that is
- * recognition, not a gate. One current plan per person (DB partial unique index).
+ * DevelopmentPlan: a coachee's plan across one of 3 tiers (`point_in_time`,
+ * `tactical`, `strategic`). Starts active immediately by default, or flows
+ * through `PROPOSE` / `AGREE` / `ENDORSE` when formal alignment is used.
  */
 export interface PlanFacts {
   readonly focusSkillCount: number;
   readonly activityCount: number;
   readonly endorsed: boolean;
+  readonly tier?: PlanTier;
+  readonly attributeCount?: number;
 }
 
-export const MAX_FOCUS_SKILLS = 3;
+export const MAX_FOCUS_SKILLS = 6;
 
 export type PlanEvent =
   | { readonly type: 'PROPOSE' }
@@ -28,8 +32,19 @@ export type PlanEvent =
 const planMachine = setup({
   types: { context: {} as PlanFacts, events: {} as PlanEvent },
   guards: {
-    proposable: ({ context }) =>
-      context.focusSkillCount >= 1 && context.focusSkillCount <= MAX_FOCUS_SKILLS,
+    proposable: ({ context }) => {
+      const tier = context.tier ?? 'tactical';
+      const cfg = PLAN_TIER_CONFIG[tier];
+      const skillsOk =
+        context.focusSkillCount >= cfg.minTotalSkills &&
+        context.focusSkillCount <= cfg.maxTotalSkills;
+      const attrsOk =
+        context.attributeCount === undefined
+          ? true
+          : context.attributeCount >= cfg.minAttributes &&
+            context.attributeCount <= cfg.maxAttributes;
+      return skillsOk && attrsOk;
+    },
     notEndorsed: ({ context }) => !context.endorsed,
   },
 }).createMachine({
@@ -86,7 +101,7 @@ export const PlanLifecycle = defineLifecycle({
 
 export type PlanStatus = (typeof PlanLifecycle.states)[number];
 export type PlanEventType = PlanEvent['type'];
-/** A person has at most one plan in these states. */
+/** States considered open/current for plan tier concurrency limits. */
 export const CURRENT_PLAN_STATES = ['draft', 'proposed', 'active', 'paused'] as const;
-/** Days after period end before an unfinished plan expires. */
+/** Default grace days after period end before an unfinished plan expires. */
 export const PLAN_GRACE_DAYS = 14;

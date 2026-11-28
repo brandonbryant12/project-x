@@ -3,12 +3,13 @@ import {
   ActivityLifecycle,
   EngagementLifecycle,
   ObservationLifecycle,
-  PLAN_GRACE_DAYS,
+  PLAN_GRACE_DAYS_BY_TIER,
   PlanLifecycle,
   type ActivityStatus,
   type EngagementStatus,
   type ObservationStatus,
   type PlanStatus,
+  type PlanTier,
 } from '@repo/domain';
 import { Db, schema, transactionally } from '@repo/db';
 import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
@@ -91,16 +92,19 @@ export const runSweeps = Effect.fn('sweep.run')(function* () {
             lt(schema.activity.dueOn, addDaysIso(on, -ACTIVITY_GRACE_DAYS)),
           ),
         );
-      const plans = yield* db
+      const openPlans = yield* db
         .select()
         .from(schema.plan)
         .where(
           and(
             inArray(schema.plan.status, ['proposed', 'active', 'paused']),
-            lt(schema.plan.periodEnd, addDaysIso(on, -PLAN_GRACE_DAYS)),
             isNull(schema.plan.closingSummary),
           ),
         );
+      const plans = openPlans.filter((p) => {
+        const grace = PLAN_GRACE_DAYS_BY_TIER[p.tier as PlanTier] ?? 14;
+        return p.periodEnd < addDaysIso(on, -grace);
+      });
       const counts = yield* Effect.all([
         expire<ObservationStatus, typeof schema.observation.$inferSelect>({
           entityType: 'observation',

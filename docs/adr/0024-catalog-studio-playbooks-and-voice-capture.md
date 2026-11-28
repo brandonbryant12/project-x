@@ -29,9 +29,7 @@ Three enterprise capabilities were prioritized for the first release:
    Tenant admins author new skills, publish new immutable `skill_version` rows
    (preserving indicator `lineage_key` continuity), and attach or remove
    level-up playbook resources (`skill.resources` JSONB) per skill level. Every
-   mutation is audited and journaled in `domain_event` (`SkillPublished`,
-   `SkillVersionPublished`, `PlaybookResourceAttached`,
-   `PlaybookResourceRemoved`).
+   mutation is audited.
 3. **On-device Voice-to-Structured-Note capture.**
    Voice dictation in observation capture uses the browser's local
    `SpeechRecognition` API (`apps/web/src/lib/voice-capture.ts` and

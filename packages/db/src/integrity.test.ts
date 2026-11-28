@@ -1,10 +1,12 @@
 import {
   ActivityId,
   CreditId,
-  DomainEventId,
   InteractionId,
+  KpiCheckpointId,
   ObservationId,
   PersonId,
+  PlanId,
+  PlanKpiId,
   ReportingLineId,
   SkillId,
   SkillIndicatorId,
@@ -164,7 +166,7 @@ const rejected = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   );
 
 layer(layerTestDb)('database integrity', (it) => {
-  it.effect('I3/I34: the credit ledger, audit trail and domain event journal are append-only', () =>
+  it.effect('I3: the credit ledger is append-only', () =>
     Effect.gen(function* () {
       const db = yield* Db;
       const f = yield* fixture;
@@ -183,30 +185,79 @@ layer(layerTestDb)('database integrity', (it) => {
           db.delete(schema.creditEntry).where(eq(schema.creditEntry.id, f.credit.id)),
         ),
       );
+    }),
+  );
 
-      const eventId = DomainEventId.generate();
-      yield* db.insert(schema.domainEvent).values({
-        id: eventId,
+  it.effect('I35: a person has at most one current strategic plan, beside narrower ones', () =>
+    Effect.gen(function* () {
+      const db = yield* Db;
+      const f = yield* fixture;
+      const plan = (tier: string, status = 'active') => ({
+        id: PlanId.generate(),
         tenantId: f.tenantId,
-        stream: `Observation:${f.observationId}`,
-        streamSeq: 1,
-        aggregate: 'Observation',
-        aggregateId: f.observationId,
-        eventTag: 'ObservationSigned',
-        payload: { observationId: f.observationId },
-        commandId: 'cmd_test',
-        correlationId: 'cor_test',
+        ownerId: f.advisor,
+        tier,
+        title: `${tier} plan`,
+        periodStart: d('2026-06-01'),
+        periodEnd: d('2026-12-01'),
+        status,
+      });
+      yield* db.insert(schema.plan).values([plan('strategic'), plan('tactical'), plan('tactical')]);
+      assert.isTrue(yield* rejected(db.insert(schema.plan).values(plan('strategic', 'proposed'))));
+      // A finished strategic plan no longer counts as current.
+      yield* db.insert(schema.plan).values(plan('strategic', 'completed'));
+    }),
+  );
+
+  it.effect('I36: a KPI checkpoint, once recorded, can be neither edited nor deleted', () =>
+    Effect.gen(function* () {
+      const db = yield* Db;
+      const f = yield* fixture;
+      const planId = PlanId.generate();
+      const kpiId = PlanKpiId.generate();
+      const checkpointId = KpiCheckpointId.generate();
+      yield* db.insert(schema.plan).values({
+        id: planId,
+        tenantId: f.tenantId,
+        ownerId: f.advisor,
+        tier: 'tactical',
+        title: 'Lift',
+        periodStart: d('2026-06-01'),
+        periodEnd: d('2026-07-06'),
+        status: 'active',
+      });
+      yield* db.insert(schema.planKpi).values({
+        id: kpiId,
+        tenantId: f.tenantId,
+        planId,
+        ownerId: f.advisor,
+        name: 'Calls per week',
+        metricKind: 'number',
+        unit: 'calls',
+        baselineValue: 2,
+        targetValue: 6,
+        currentValue: 2,
+      });
+      yield* db.insert(schema.planKpiCheckpoint).values({
+        id: checkpointId,
+        tenantId: f.tenantId,
+        kpiId,
+        recordedById: f.advisor,
+        recordedOn: d('2026-06-08'),
+        value: 4,
       });
       assert.isTrue(
         yield* rejected(
           db
-            .update(schema.domainEvent)
-            .set({ eventTag: 'Tampered' })
-            .where(eq(schema.domainEvent.id, eventId)),
+            .update(schema.planKpiCheckpoint)
+            .set({ value: 6 })
+            .where(eq(schema.planKpiCheckpoint.id, checkpointId)),
         ),
       );
       assert.isTrue(
-        yield* rejected(db.delete(schema.domainEvent).where(eq(schema.domainEvent.id, eventId))),
+        yield* rejected(
+          db.delete(schema.planKpiCheckpoint).where(eq(schema.planKpiCheckpoint.id, checkpointId)),
+        ),
       );
     }),
   );

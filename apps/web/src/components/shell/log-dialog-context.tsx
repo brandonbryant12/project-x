@@ -3,12 +3,14 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 interface RequestFeedbackOptions {
   readonly skillId?: string | null;
   readonly activityId?: string | null;
+  readonly planId?: string | null;
 }
 
 interface LogDialogState {
   readonly open: boolean;
   readonly skillId: string | null;
   readonly activityId: string | null;
+  readonly planId: string | null;
 }
 
 interface LogDialogApi extends LogDialogState {
@@ -23,15 +25,17 @@ export const LogDialogProvider = ({ children }: { readonly children: React.React
     open: false,
     skillId: null,
     activityId: null,
+    planId: null,
   });
   const show = useCallback((options?: string | RequestFeedbackOptions | null) => {
     if (typeof options === 'string') {
-      setState({ open: true, skillId: null, activityId: options });
+      setState({ open: true, skillId: null, activityId: options, planId: null });
     } else {
       setState({
         open: true,
         skillId: options?.skillId ?? null,
         activityId: options?.activityId ?? null,
+        planId: options?.planId ?? null,
       });
     }
   }, []);

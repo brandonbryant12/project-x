@@ -7,10 +7,12 @@ import {
   ReportingLineId,
   RoleGrantId,
   type ActivityId,
+  type AttributeId,
   type IsoDate,
   type Level,
   type ObservationMode,
   type PlanId,
+  type PlanTier,
   type SkillId,
   type TenantId,
 } from '@repo/domain';
@@ -19,9 +21,11 @@ import { and, eq } from 'drizzle-orm';
 import { Clock, Effect } from 'effect';
 import {
   addActivity,
+  addPlanKpi,
   createPlan,
   logInteraction,
   planEvent,
+  recordKpiCheckpoint,
 } from '../features/development/use-cases.ts';
 import { requestObservation } from '../features/observations/use-cases/create.ts';
 import { signObservation } from '../features/observations/use-cases/sign.ts';
@@ -142,6 +146,16 @@ const random = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
 };
 
+/** Every third advisor gets each tier, so the adoption view has live numbers in all three. */
+const COHORT_TIER_ROTATION = ['strategic', 'tactical', 'point_in_time'] as const;
+
+const COHORT_PLAN_SHAPE: Readonly<
+  Record<PlanTier, { startedAgo: number; endsAhead: number; title: string }>
+> = {
+  strategic: { startedAgo: 90, endsAhead: 90, title: 'Client advisory growth arc' },
+  tactical: { startedAgo: 28, endsAhead: 14, title: 'Six-week client conversation lift' },
+  point_in_time: { startedAgo: 10, endsAhead: 7, title: 'Two-week discovery practice sprint' },
+};
 export const seedCohort = Effect.gen(function* () {
   const db = yield* Db;
   const on = yield* today;
@@ -178,6 +192,11 @@ export const seedCohort = Effect.gen(function* () {
       .select()
       .from(schema.activityTemplate)
       .where(eq(schema.activityTemplate.tenantId, tenantId))).map((t) => [t.slug, t.id]),
+  );
+  const attributes = new Map<string, AttributeId>(
+    (yield* db.select().from(schema.attribute).where(eq(schema.attribute.tenantId, tenantId))).map(
+      (a) => [a.slug, a.id],
+    ),
   );
 
   // Directory: HR data, written directly as an import would.
@@ -278,7 +297,7 @@ export const seedCohort = Effect.gen(function* () {
       Effect.provideService(Clock.Clock, fixedClock(Date.parse(`${ago(daysAgo)}T16:00:00Z`))),
     );
 
-  for (const a of advisors) {
+  for (const [idx, a] of advisors.entries()) {
     const me = actor(a.id, a.name);
     const observerOf = () =>
       a.coach && rand() < 0.4
@@ -286,35 +305,100 @@ export const seedCohort = Effect.gen(function* () {
         : actor(a.leader.id, a.leader.name);
     const template = pick(SEED_TEMPLATES.filter((t) => t.kind === 'client_meeting'));
     const focus = template.skills.slice(0, 2).map((slug) => skills.get(slug) as SkillId);
+    const primarySkill = focus[0] as SkillId;
+    const secondarySkills = focus.slice(1);
+    const tier = COHORT_TIER_ROTATION[idx % COHORT_TIER_ROTATION.length] as PlanTier;
+    const shape = COHORT_PLAN_SHAPE[tier];
+
+    const attrIds =
+      tier === 'strategic'
+        ? [attributes.get('client-advisory-mastery') as AttributeId].filter(Boolean)
+        : [];
+    const fallbackSecond = skills.get('goals-based-planning') as SkillId;
+    const primary = { skillId: primarySkill, role: 'primary' as const, targetLevel: 3 as Level };
+    const strategicSecond =
+      primarySkill === fallbackSecond
+        ? (skills.get('client-discovery') as SkillId)
+        : fallbackSecond;
+    const planSkills = {
+      point_in_time: [primary],
+      tactical: [
+        primary,
+        ...secondarySkills.map((skillId) => ({
+          skillId,
+          role: 'secondary' as const,
+          targetLevel: 2 as Level,
+        })),
+      ],
+      strategic: [
+        primary,
+        {
+          skillId: secondarySkills[0] ?? strategicSecond,
+          role: 'secondary' as const,
+          targetLevel: 3 as Level,
+        },
+      ],
+    }[tier];
+
+    const { startedAgo, endsAhead, title: planTitle } = shape;
+
     const planId: PlanId = yield* as(
       me,
-      90,
+      startedAgo,
       createPlan({
-        title: 'This half: client conversations',
+        tier,
+        title: planTitle,
         intent: 'Get better at the conversations that build trust with new clients.',
-        periodStart: ago(90),
-        periodEnd: addDaysIso(on, 90),
-        focusSkills: focus.map((skillId) => ({ skillId, targetLevel: 3 as Level })),
+        periodStart: ago(startedAgo),
+        periodEnd: addDaysIso(on, endsAhead),
+        targetRole: tier === 'strategic' ? 'Senior Financial Advisor' : null,
+        attributeIds: attrIds,
+        skills: planSkills,
         startActive: false,
       }),
     );
     yield* as(
       me,
-      90,
+      startedAgo,
       addActivity(planId, {
         templateId: templates.get(template.slug) ?? null,
         title: template.name,
         description: template.description,
-        targetSkillIds: focus,
-        dueOn: addDaysIso(on, 60),
+        taskKind: 'observable_work',
+        targetSkillIds: planSkills.map((s) => s.skillId).slice(0, 2),
+        dueOn: addDaysIso(on, Math.min(endsAhead, 30)),
         intendedObserverId: a.leader.id,
         intendedMode: 'saw_it',
       }),
     );
-    yield* as(me, 90, planEvent(planId, 'PROPOSE'));
+    if (tier !== 'point_in_time') {
+      const kpiId = yield* as(
+        me,
+        startedAgo,
+        addPlanKpi(planId, {
+          name: 'Client plan adoption rate',
+          description: 'Share of reviewed households adopting agreed recommendations.',
+          metricKind: 'percentage',
+          unit: '%',
+          direction: 'higher_is_better',
+          baselineValue: 45,
+          targetValue: 75,
+        }),
+      );
+      yield* as(
+        me,
+        Math.max(4, Math.floor(startedAgo / 2)),
+        recordKpiCheckpoint(planId, kpiId, {
+          recordedOn: ago(Math.max(4, Math.floor(startedAgo / 2))),
+          value: Math.round(52 + rand() * 20),
+          note: null,
+        }),
+      );
+    }
+    yield* as(me, startedAgo, planEvent(planId, 'PROPOSE'));
     yield* as(
       actor(a.coach ?? a.leader.id, 'Agreer', a.coach ? ['coach'] : []),
-      89,
+      Math.max(startedAgo - 1, 0),
       planEvent(planId, 'AGREE'),
     );
     const [activity] = yield* db

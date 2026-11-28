@@ -1,9 +1,17 @@
-import type { Actor, FeedItem, HomeView, PersonSummary, QueueItem } from '@repo/api';
+import type {
+  Actor,
+  FeedItem,
+  HomeKpiHighlight,
+  HomeView,
+  PersonSummary,
+  QueueItem,
+} from '@repo/api';
 import {
   LEVEL_NAMES,
   OPEN_OBSERVATION_STATES,
   coacheesOf,
   coachesOf,
+  daysBetweenIso,
   directReportsOf,
   eligibleObserversOf,
   leaderOf,
@@ -11,20 +19,19 @@ import {
   type Level,
   type ObserverBasis,
   type PersonId,
-  type PlanStatus,
   type RelationshipFacts,
 } from '@repo/domain';
 import { Db, schema } from '@repo/db';
 import { and, desc, eq, gte, inArray, ne, or } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { addDaysIso, today } from '../../platform/time.ts';
-import { loadPlanSkills } from '../shared/catalog-reads.ts';
+import { buildPlanCardSummaries, latestTryNext } from '../shared/plan-cards.ts';
 import { firstName, loadPeople, personFrom } from '../shared/people.ts';
-import { progressFor } from '../shared/recognition.ts';
-import { loadRelationshipFacts } from '../shared/relationships.ts';
-import { loadSkills, refsFor, toSkillRef } from '../shared/skills.ts';
-import { currentPlanOf, planAgreers } from '../shared/plans.ts';
+import { activePlansOf, planAgreers } from '../shared/plans.ts';
 import { MIN_CELL, planCoverage } from '../shared/program.ts';
+import { attributeProgressFor, progressFor } from '../shared/recognition.ts';
+import { loadRelationshipFacts } from '../shared/relationships.ts';
+import { loadSkills, toSkillRef } from '../shared/skills.ts';
 import { readReceipts, worthObserving } from './brief.ts';
 
 /** One recognition moment per person and skill: the highest level earned (independent review). */
@@ -62,7 +69,7 @@ const firstSentence = (text: string | null) => {
 
 type QueueRows = Effect.Success<ReturnType<typeof loadQueueRows>>;
 
-/** What waits on the viewer: requests, returns, plans and engagements, holds, unrequested work. */
+/** What waits on the viewer: requests, returns, plans and engagements, holds, unrequested work, stale KPIs. */
 const loadQueueRows = Effect.fn('support.home.queueRows')(function* (
   actor: Actor,
   facts: RelationshipFacts,
@@ -126,11 +133,7 @@ const loadQueueRows = Effect.fn('support.home.queueRows')(function* (
               schema.observation.interactionId,
               myInteractions.map((i) => i.id),
             ),
-            inArray(schema.observation.status, [
-              ...OPEN_OBSERVATION_STATES,
-              'signed',
-              'under_review',
-            ]),
+            inArray(schema.observation.status, [...OPEN_OBSERVATION_STATES, 'signed']),
           ),
         )
     : [];
@@ -145,6 +148,12 @@ const toQueue = (
   facts: RelationshipFacts,
   me: PersonId,
   on: IsoDate,
+  staleKpis: ReadonlyArray<{
+    readonly kpiId: string;
+    readonly planId: string;
+    readonly kpiName: string;
+    readonly planTitle: string;
+  }>,
 ): Array<QueueItem> =>
   [
     ...observeQueue.map((o): QueueItem => ({
@@ -180,7 +189,7 @@ const toQueue = (
       person: personFrom(people, p.ownerId),
       relation: coacheesOf(facts, me, on).includes(p.ownerId) ? 'You coach them' : 'Your report',
       dueAt: null,
-      href: `/team/${p.ownerId}`,
+      href: `/plans/${p.id}`,
       actionLabel: 'Review plan',
     })),
     ...proposals.map((e): QueueItem => ({
@@ -202,10 +211,21 @@ const toQueue = (
       person: null,
       relation: 'Your plan',
       dueAt: null,
-      href: '/development',
+      href: '/plans',
       actionLabel: 'Revise',
     })),
-    ...unrequested.slice(0, 3).map((i): QueueItem => ({
+    ...staleKpis.slice(0, 2).map((k): QueueItem => ({
+      kind: 'kpi_checkin_due',
+      id: k.kpiId,
+      title: `Log a KPI update for ${k.kpiName}`,
+      detail: k.planTitle,
+      person: null,
+      relation: 'Your plan',
+      dueAt: null,
+      href: `/plans/${k.planId}`,
+      actionLabel: 'Update KPI',
+    })),
+    ...unrequested.slice(0, 2).map((i): QueueItem => ({
       kind: 'request_observation',
       id: i.id,
       title: 'Nobody has been asked to observe this yet',
@@ -213,67 +233,10 @@ const toQueue = (
       person: null,
       relation: 'Your plan',
       dueAt: null,
-      href: `/log?interaction=${i.id}`,
+      href: `/plans`,
       actionLabel: 'Ask someone',
     })),
   ].toSorted((a, b) => (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999'));
-
-/** "Needs you": one merged queue across every relationship. */
-const needsYouQueue = Effect.fn('support.home.queue')(function* (
-  actor: Actor,
-  facts: RelationshipFacts,
-  on: IsoDate,
-) {
-  const rows = yield* loadQueueRows(actor, facts, on);
-  const { observeQueue, returned, proposals, plansToAgree } = rows;
-  const people = yield* loadPeople(actor.tenantId, [
-    ...observeQueue.map((o) => o.subjectId),
-    ...returned.map((o) => o.observerId),
-    ...plansToAgree.map((p) => p.ownerId),
-    ...proposals.map((e) => e.proposedById),
-  ]);
-  return toQueue(rows, people, facts, actor.personId, on);
-});
-
-/** The next step (first unmet benchmark) and a summary of the current plan. */
-const planSummary = Effect.fn('support.home.plan')(function* (actor: Actor) {
-  const db = yield* Db;
-  const me = actor.personId;
-  const plan = yield* currentPlanOf(actor.tenantId, me);
-  const focus = plan ? ((yield* loadPlanSkills(actor.tenantId, [plan.id])).get(plan.id) ?? []) : [];
-  const progress = yield* progressFor(
-    actor.tenantId,
-    me,
-    focus.map((f) => f.skillId),
-  );
-  const next = progress.find((p) => p.criteria.some((c) => !c.met)) ?? progress[0];
-  const nextStep = next ? { skill: next.skill, sentence: next.nextStep } : null;
-  if (!plan) return { nextStep, plan: null, progress };
-  const activities = yield* db
-    .select({ id: schema.activity.id })
-    .from(schema.activity)
-    .where(eq(schema.activity.planId, plan.id));
-  const skills = yield* loadSkills(
-    actor.tenantId,
-    focus.map((f) => f.skillId),
-  );
-  return {
-    nextStep,
-    progress,
-    plan: {
-      id: plan.id,
-      title: plan.title,
-      status: plan.status as PlanStatus,
-      periodEnd: plan.periodEnd,
-      focusSkills: refsFor(
-        skills,
-        focus.map((f) => f.skillId),
-      ),
-      activityCount: activities.length,
-      observedCount: progress.reduce((n, p) => n + p.demonstrations, 0),
-    },
-  };
-});
 
 /** "Recently": words written about the viewer, badges they and their people earned, receipts. */
 const recentFeed = Effect.fn('support.home.feed')(function* (
@@ -374,47 +337,121 @@ const recentFeed = Effect.fn('support.home.feed')(function* (
 });
 
 /**
- * Home: what is waiting on this person across every relationship, their plan
- * with its next step, and what happened recently.
+ * Home Command Center: what needs attention across every relationship, active plans
+ * across all 3 tiers, live KPI highlights, Attribute snapshot, and recent feedback.
  */
+
+/** KPIs needing attention first: at risk, then on track, then untouched, then achieved. */
+const KPI_ATTENTION_RANK: Readonly<Record<HomeKpiHighlight['status'], number>> = {
+  at_risk: 0,
+  on_track: 1,
+  not_started: 2,
+  achieved: 3,
+};
 export const buildHome = Effect.fn('support.home')(function* (actor: Actor) {
   const db = yield* Db;
   const on = yield* today;
   const facts = yield* loadRelationshipFacts(actor.tenantId);
   const me = actor.personId;
-  const queue = yield* needsYouQueue(actor, facts, on);
-  const { nextStep, plan, progress } = yield* planSummary(actor);
-  const recently = yield* recentFeed(actor, facts, on);
-  const toObserve = yield* worthObserving(actor, facts, on);
-  const coverage = actor.grants.includes('program_owner')
-    ? yield* planCoverage(actor.tenantId, on)
-    : null;
+
+  const [queueRows, planRows, attributes, tryNextTime, recently, toObserve, coverage] =
+    yield* Effect.all([
+      loadQueueRows(actor, facts, on),
+      activePlansOf(actor.tenantId, me),
+      attributeProgressFor(actor.tenantId, me),
+      latestTryNext(actor, facts, me, on),
+      recentFeed(actor, facts, on),
+      worthObserving(actor, facts, on),
+      actor.grants.includes('program_owner') || actor.grants.includes('tenant_admin')
+        ? planCoverage(actor.tenantId, on)
+        : Effect.succeed(null),
+    ]);
+
+  const activePlans = yield* buildPlanCardSummaries(actor, planRows);
+  const focusSkillIds = [...new Set(activePlans.flatMap((p) => p.skills.map((s) => s.skill.id)))];
+  const progress = yield* progressFor(actor.tenantId, me, focusSkillIds);
+  const next = progress.find((p) => p.criteria.some((c) => !c.met)) ?? progress[0];
+  const nextStep = next ? { skill: next.skill, sentence: next.nextStep } : null;
+
+  const almostUnlockedSkills = progress.filter((p) => {
+    const primary = p.criteria[0];
+    return (
+      primary !== undefined && primary.required - primary.current === 1 && p.targetLevel !== null
+    );
+  });
+
+  const kpiHighlights: Array<HomeKpiHighlight> = activePlans
+    .flatMap((plan) =>
+      plan.kpis.map((kpi): HomeKpiHighlight => ({
+        ...kpi,
+        planId: plan.id,
+        planTitle: plan.title,
+        planTier: plan.tier,
+      })),
+    )
+    .toSorted(
+      (a, b) =>
+        KPI_ATTENTION_RANK[a.status] - KPI_ATTENTION_RANK[b.status] ||
+        b.progressPercent - a.progressPercent,
+    )
+    .slice(0, 4);
+
+  // Surface a calm check-in reminder when an active Tactical/Strategic KPI hasn't been updated in 14+ days.
+  const staleKpis = activePlans
+    .filter((p) => p.status === 'active' && (p.tier === 'tactical' || p.tier === 'strategic'))
+    .flatMap((plan) =>
+      plan.kpis
+        .filter((k) => {
+          if (k.status === 'achieved') return false;
+          const lastIso = k.updatedAt.slice(0, 10) as IsoDate;
+          return daysBetweenIso(lastIso, on) >= 14;
+        })
+        .map((k) => ({
+          kpiId: k.id,
+          planId: plan.id,
+          kpiName: k.name,
+          planTitle: plan.title,
+        })),
+    );
+
+  const { observeQueue, returned, proposals, plansToAgree } = queueRows;
   const coachIds = coachesOf(facts, me, on);
   const leaderId = leaderOf(facts, me, on);
   const eligible = eligibleObserversOf(facts, me, on);
-  const support = yield* loadPeople(actor.tenantId, [
+  const people = yield* loadPeople(actor.tenantId, [
+    ...observeQueue.map((o) => o.subjectId),
+    ...returned.map((o) => o.observerId),
+    ...plansToAgree.map((p) => p.ownerId),
+    ...proposals.map((e) => e.proposedById),
     ...coachIds,
     ...(leaderId ? [leaderId] : []),
     ...eligible.map((e) => e.personId),
   ]);
+  const queue = toQueue(queueRows, people, facts, me, on, staleKpis);
+
   const [me$] = yield* db
     .select({ name: schema.person.displayName })
     .from(schema.person)
     .where(eq(schema.person.id, me));
+
   return {
     firstName: firstName(me$?.name ?? actor.displayName),
-    needsYou: queue.slice(0, 5),
+    needsYou: queue.slice(0, 6),
     needsYouTotal: queue.length,
     nextStep,
+    tryNextTime,
     recently: recently.slice(0, 6),
-    plan,
+    activePlans,
+    kpiHighlights,
+    almostUnlockedSkills,
+    attributes,
     progress,
     eligibleObservers: eligible.map((e) => ({
-      person: personFrom(support, e.personId),
+      person: personFrom(people, e.personId),
       basis: e.basis,
     })),
-    coaches: coachIds.map((id) => personFrom(support, id)),
-    leader: leaderId ? personFrom(support, leaderId) : null,
+    coaches: coachIds.map((id) => personFrom(people, id)),
+    leader: leaderId ? personFrom(people, leaderId) : null,
     toObserve,
     programHealth: coverage
       ? {
