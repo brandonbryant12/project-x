@@ -30,7 +30,7 @@ import {
   UserIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { QuickRequestDialog } from '@/features/development/quick-request-dialog.tsx';
+import { QuickRequestDialog } from '@/features/feedback-requests/quick-request-dialog.tsx';
 import { call } from '@/lib/api.ts';
 import { CommandPalette } from './command-palette.tsx';
 import { useLogDialog } from './log-dialog-context.tsx';

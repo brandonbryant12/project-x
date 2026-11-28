@@ -88,6 +88,27 @@ Other journeys:
   revised. A complaint or a specific recommendation goes to compliance.
 - **Contest**: a coachee can acknowledge a published observation or ask for a review.
 
+## How growth is planned
+
+A person can run several development plans at once, each at a different
+horizon. The tier fixes the plan's shape (`PLAN_TIER_CONFIG` in
+`packages/domain/src/plans.ts`, [ADR 0025](../adr/0025-three-tier-plans-attributes-and-kpis.md)):
+
+| Tier              | Horizon   | Shape                                                             | Measured by                           |
+| ----------------- | --------- | ----------------------------------------------------------------- | ------------------------------------- |
+| **Point-in-Time** | 1–3 weeks | One targeted skill and a few tasks                                | Tasks done and observations           |
+| **Tactical**      | 4–6 weeks | One primary skill and up to two secondary skills                  | KPI lift, plus tasks and observations |
+| **Strategic**     | 3+ months | One or two **Attributes** (groups of skills) aimed at a next role | Attribute readiness and several KPIs  |
+
+- **Attributes** group skills into broader capabilities, such as _Client
+  Advisory Mastery_. Readiness is computed from signed credit, never entered.
+- **KPIs** track business results (baseline, target, dated check-ins). They
+  show whether the practice is paying off; they never earn skill credit.
+- Ticking off a task never earns credit either. Only a signed observation does.
+
+The tier limits (horizon, skill counts, how many may run at once) are
+first-draft product guesses, set in one table so an SME can change them.
+
 ## Principles
 
 1. **Observed evidence is the only currency.** No self-reported completion,
@@ -131,12 +152,12 @@ and offline; they never feed recognition.
 
 ## Status
 
-| Area                                      | State                                                                                                                                              |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain rules, data model, API, auth, seed | Built and tested (Postgres 18)                                                                                                                     |
-| Web app                                   | Built: Home, My plan, To sign, My team, People I coach, Skills, Adoption, Assistant checks, Audit trail. See [DESIGN.md](../../apps/web/DESIGN.md) |
-| Notifications                             | Email (immediate and a weekly digest) through the notification outbox; two settings: email on or off, digest on or off                             |
-| Directory                                 | CSV import with a dry run (API only); Graph sync waits for IT                                                                                      |
-| Behind a switch, off by default           | Designated observers (`FEATURE_DESIGNATED_OBSERVERS`, [ADR 0020](../adr/0020-designated-observers.md))                                             |
-| Deferred or not built                     | See the [backlog](../backlog.md)                                                                                                                   |
-| Needs a client decision                   | See [open questions](open-questions.md) and [questions for domain experts](domain-expert-questions.md)                                             |
+| Area                                      | State                                                                                                                                                                                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain rules, data model, API, auth, seed | Built and tested (Postgres 18)                                                                                                                                                                                               |
+| Web app                                   | Built: Home, Plans (three tiers, guided builder, plan page), Skills & attributes, Feedback, People & coaching, Directory, Program (adoption, policy, privacy checks, audit trail). See [DESIGN.md](../../apps/web/DESIGN.md) |
+| Notifications                             | Email (immediate and a weekly digest) through the notification outbox; two settings: email on or off, digest on or off                                                                                                       |
+| Directory                                 | CSV import with a dry run (API only); Graph sync waits for IT                                                                                                                                                                |
+| Behind a switch, off by default           | Designated observers (`FEATURE_DESIGNATED_OBSERVERS`, [ADR 0020](../adr/0020-designated-observers.md))                                                                                                                       |
+| Deferred or not built                     | See the [backlog](../backlog.md)                                                                                                                                                                                             |
+| Needs a client decision                   | See [open questions](open-questions.md) and [questions for domain experts](domain-expert-questions.md)                                                                                                                       |

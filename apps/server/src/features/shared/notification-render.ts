@@ -31,17 +31,7 @@ export const renderRow = Effect.fn('notifications.render')(function* (row: Row, 
   if (!recipient) return null;
   const actor = people.find((p) => p.id === row.actorId) ?? null;
   const kind = row.kind as NotificationKind;
-  let ownerId: string | undefined;
-  if (kind === 'plan_proposed' && row.entityId) {
-    const [plan] = yield* db
-      .select({ ownerId: schema.plan.ownerId })
-      .from(schema.plan)
-      .where(
-        eq(schema.plan.id, row.entityId as Row['entityId'] & typeof schema.plan.$inferSelect.id),
-      );
-    ownerId = plan?.ownerId;
-  }
-  const link = deepLink(settings.appOrigin, kind, row.entityId, { ...(ownerId && { ownerId }) });
+  const link = deepLink(settings.appOrigin, kind, row.entityId);
   let rendered: Rendered | null;
   if (kind === 'weekly_digest') {
     const counts = yield* digestCounts(row.tenantId, row.recipientId, row.dueOn as IsoDate, at);

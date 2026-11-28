@@ -48,7 +48,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Page } from '@/components/page.tsx';
 import { useLogDialog } from '@/components/shell/log-dialog-context.tsx';
-import { ReviseEvidenceDialog } from '@/features/development/revise-evidence-dialog.tsx';
+import { ReviseEvidenceDialog } from '@/features/feedback-requests/revise-evidence-dialog.tsx';
 import { PlanTasksSection } from './plan-tasks.tsx';
 import { useApiMutation } from '@/lib/api.ts';
 import { formatDate, formatHorizonRemaining, kindLabel, todayIso } from '@/lib/format.ts';

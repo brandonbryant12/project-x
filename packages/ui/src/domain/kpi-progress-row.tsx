@@ -22,7 +22,7 @@ export interface KpiProgressRowProps {
   /** 0 to 100; computed from baseline/current/target when omitted. */
   readonly progressPercent?: number;
   readonly status?: KpiStatus;
-  /** Optional chronological checkpoints; renders inline SVG sparkline when >= 2 points. */
+  /** Optional chronological checkpoints; renders an inline SVG sparkline from two or more readings. */
   readonly checkpoints?: ReadonlyArray<KpiCheckpointPoint>;
   /** Secondary context line (e.g. linked skill or plan title). */
   readonly subtitle?: string | undefined;

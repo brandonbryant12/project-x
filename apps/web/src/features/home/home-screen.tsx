@@ -17,7 +17,7 @@ import { FirstRunStep, ObserverFirstRun, ProgramHealthCard } from '@/components/
 import { Page } from '@/components/page.tsx';
 import { ServerLink } from '@/components/server-link.tsx';
 import { useLogDialog } from '@/components/shell/log-dialog-context.tsx';
-import { RequestObservationDialog } from '@/features/development/request-observation-dialog.tsx';
+import { RequestObservationDialog } from '@/features/feedback-requests/request-observation-dialog.tsx';
 import { PlanCard } from '@/features/plans/plan-card.tsx';
 import { formatDate, greeting, humanizeDates, relativeDays } from '@/lib/format.ts';
 import { useSession } from '@/lib/session.ts';

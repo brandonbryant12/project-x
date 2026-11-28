@@ -141,7 +141,6 @@ export const deepLink = (
   origin: string,
   kind: NotificationKind,
   entityId: string | null,
-  extra: { readonly ownerId?: string } = {},
 ): string => {
   switch (kind) {
     case 'observation_requested':
@@ -150,7 +149,7 @@ export const deepLink = (
     case 'request_expiring':
       return `${origin}/observations/${entityId}`;
     case 'plan_proposed':
-      return extra.ownerId ? `${origin}/team/${extra.ownerId}` : `${origin}/`;
+      return entityId ? `${origin}/plans/${entityId}` : `${origin}/plans`;
     case 'engagement_proposed':
       return `${origin}/coaching`;
     case 'weekly_digest':

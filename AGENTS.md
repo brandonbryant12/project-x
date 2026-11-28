@@ -35,6 +35,38 @@ anything.
 Dependency direction: `web → api → domain` and `server → api, db, ai, domain`.
 `domain` imports nothing from the workspace.
 
+### Screens to code
+
+Folder names are older than some screen names. Use this map, not a guess.
+
+| Screen (route)                                           | Web feature (`apps/web/src/features/`)                                  | API group / server feature (`apps/server/src/features/`) |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- |
+| Home (`/`)                                               | `home`                                                                  | `support` (`home.ts`)                                    |
+| Plans (`/plans`, `/plans/new`, `/plans/$planId`)         | `plans`                                                                 | `development`                                            |
+| Skills & attributes (`/skills/*`, `/attributes/*`)       | `catalog`                                                               | `catalog`                                                |
+| Feedback (`/feedback`), observations (`/observations/*`) | `inbox`, `observations`, `feedback-requests` (ask-for-feedback dialogs) | `observations`                                           |
+| People & coaching (`/coaching`), Directory (`/people/*`) | `support`, `people`                                                     | `support`, `people`                                      |
+| Program (`/program?tab=…`)                               | `admin`, `hub` (adoption)                                               | `admin`, `hub`                                           |
+| HR import and departures (API only, no screen yet)       | —                                                                       | `directory`                                              |
+
+### Adding a capability, end to end
+
+Follow an existing one; recording a KPI checkpoint is a complete example.
+
+1. **Rule** (if any): a pure function or lifecycle change in `packages/domain`
+   (`scoring/kpis.ts`), with a table test.
+2. **Contract**: an endpoint in `packages/api/src/groups/<group>.ts` and its
+   input/view schemas in `models/` (`recordKpiCheckpoint`).
+3. **Use case**: `Effect.fn` in `apps/server/src/features/<feature>/use-cases.ts`:
+   load with the tenant filter, check who may act, screen text with
+   `screenLocally`, then write and `recordAudit` inside `transactionally`.
+4. **Handler**: one line in `handlers.ts` calling the use case, then
+   `.pipe(apiErrorsOnly)`.
+5. **Screen**: `queryOptions` / `useApiMutation` from `apps/web/src/lib/api.ts`;
+   render buttons from the view's `actions`, never from role checks in the UI.
+6. **Proof**: a scenario test in `apps/server/src/journeys/` if it protects an
+   invariant, registered in `docs/testing/invariants.md`.
+
 ## Rules that are not negotiable
 
 These come from the [domain model](docs/product/domain-model.md) and the ADRs.

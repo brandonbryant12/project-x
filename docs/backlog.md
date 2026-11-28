@@ -16,6 +16,8 @@ is done, delete its line; when it needs a decision, follow the
 
 - **Designated observers, known gaps** (behind `FEATURE_DESIGNATED_OBSERVERS`, off by default): three-person rings are allowed; a designee's drafts can be left orphaned; designations made by a departed leader stay active; the designate endpoint is not gated by the switch (only the web button is). [ADR 0020](adr/0020-designated-observers.md), `apps/server/src/features/hub/designations.ts`, [re-review](archive/reviews/2026-11-17-re-review.md) finding 11
 - **Drop `paused` and the `ENDORSE` ceremony** from the plan and engagement lifecycles: considered, not done. [Lifecycles](architecture/lifecycles.md)
+- **Built in the API, no screen yet** (ask the SME which matter for the pilot): edit a plan after creating it (`development.updatePlan`), edit or remove a KPI (`updateKpi`, `deleteKpi`), edit a task (`updateActivity`), log work without asking for feedback (`logInteraction`), release a privacy hold or resolve an escalation (`admin.resolveEvidence`), author attributes (`catalog.createAttribute`, `updateAttribute`), browse activity templates (`catalog.templates`), HR import and departures (`directory.*`). `packages/api/src/groups/`
+- **Restore before production** what the POC dropped ([ADR 0026](adr/0026-remove-the-event-sourced-model.md)): retention classes and purge jobs, the controls matrix, runbooks, and a compliance-review path if the firm needs one.
 - **Participant one-pager and pilot plan**: blocked on answers only the client can give (open questions 2, 3, 12, 15, 20, 25; domain-expert questions D1, D4, F5). [Open questions](product/open-questions.md), [domain-expert questions](product/domain-expert-questions.md)
 
 ## Engineering

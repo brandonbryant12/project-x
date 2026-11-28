@@ -5,7 +5,7 @@ import {
   MIN_NARRATIVE_LENGTH,
   OBSERVATION_MODES,
   OBSERVE_WINDOW_DAYS,
-  PLAN_TIER_LABELS,
+  PLAN_TIER_CONFIG,
   type ActivityId,
   type InteractionKind,
   type ObservationMode,
@@ -235,7 +235,7 @@ const ContextSection = ({
                 <option key={a.id} value={a.id}>
                   {a.title}
                   {a.planTitle
-                    ? ` (${a.planTier ? `${PLAN_TIER_LABELS[a.planTier]}: ` : ''}${a.planTitle})`
+                    ? ` (${a.planTier ? `${PLAN_TIER_CONFIG[a.planTier].label}: ` : ''}${a.planTitle})`
                     : ''}
                 </option>
               ))}

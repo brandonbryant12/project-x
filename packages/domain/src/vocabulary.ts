@@ -114,12 +114,6 @@ export const PLAN_TIERS = ['point_in_time', 'tactical', 'strategic'] as const;
 export const PlanTier = Schema.Literals(PLAN_TIERS);
 export type PlanTier = typeof PlanTier.Type;
 
-export const PLAN_TIER_LABELS: Readonly<Record<PlanTier, string>> = {
-  point_in_time: 'Point-in-Time',
-  tactical: 'Tactical',
-  strategic: 'Strategic',
-};
-
 export const PLAN_SKILL_ROLES = ['primary', 'secondary'] as const;
 export const PlanSkillRole = Schema.Literals(PLAN_SKILL_ROLES);
 export type PlanSkillRole = typeof PlanSkillRole.Type;

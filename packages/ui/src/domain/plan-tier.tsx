@@ -27,7 +27,7 @@ export const PLAN_TIER_META: Readonly<Record<PlanTier, PlanTierMeta>> = {
   point_in_time: {
     tier: 'point_in_time',
     label: 'Point-in-Time',
-    shortLabel: 'Sprint',
+    shortLabel: 'Point-in-Time',
     horizon: '1 to 3 weeks',
     tagline: 'Focused sprint of 2 to 4 tasks on one targeted skill.',
     icon: ZapIcon,

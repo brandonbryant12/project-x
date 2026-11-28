@@ -25,7 +25,7 @@ suite. Rules live in the use cases, the XState lifecycles and pure policy
 functions in `packages/domain`; `credit_entry` and `audit_event` stay the
 append-only record.**
 
-- Deleted: `packages/domain/src/model`, `packages/domain/src/verification`,
+- Deleted: the domain package's `model` and `verification` folders,
   the domain-model diagram generator, `features/shared/domain-journal.ts`,
   the `domain_event` table and its metric, and the `@alchemy.run/domain`
   dependency. Invariants I33 and I34 are retired.

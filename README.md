@@ -6,7 +6,9 @@ work, such as client meetings, book reviews and team conversations. Credit
 comes **only** when a coach or leader who saw the work signs an observation.
 There is no self-report, no points, and the AI never grants credit.
 
-Start at the [docs map](docs/README.md). The essentials:
+Start at the [docs map](docs/README.md). Reviewing as a domain expert? Read the
+[product overview](docs/product/overview.md), then the
+[questions for domain experts](docs/product/domain-expert-questions.md). The essentials:
 
 - **Product:** [overview](docs/product/overview.md) · [glossary](CONTEXT.md) · [domain model](docs/product/domain-model.md) · [open questions](docs/product/open-questions.md) · [backlog](docs/backlog.md)
 - **Engineering:** [agent guide](AGENTS.md) · [design contract](apps/web/DESIGN.md) · [ADRs](docs/adr/README.md) · [data model](docs/architecture/data-model.md) · [testing](docs/testing/strategy.md)
@@ -27,7 +29,7 @@ Sign in as any seeded persona from the sign-in page:
 
 | Persona | Role in the seed                                       |
 | ------- | ------------------------------------------------------ |
-| Maya    | Advisor who has earned badges                          |
+| Maya    | Advisor with all three plan tiers running, and badges  |
 | Leo     | Leader with an observation waiting                     |
 | Sam     | Coach with a plan to agree                             |
 | Aisha   | Returned observation and a reflection held for privacy |

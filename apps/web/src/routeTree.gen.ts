@@ -12,15 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppAdoptionRouteImport } from './routes/_app/adoption'
 import { Route as AppCoachingRouteImport } from './routes/_app/coaching'
-import { Route as AppDevelopmentRouteImport } from './routes/_app/development'
-import { Route as AppInboxRouteImport } from './routes/_app/inbox'
 import { Route as AppProgramRouteImport } from './routes/_app/program'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
-import { Route as AppAdminAiUsageRouteImport } from './routes/_app/admin/ai-usage'
-import { Route as AppAdminAuditRouteImport } from './routes/_app/admin/audit'
-import { Route as AppAdminPolicyRouteImport } from './routes/_app/admin/policy'
 import { Route as AppAttributesSlugRouteImport } from './routes/_app/attributes/$slug'
 import { Route as AppFeedbackIndexRouteImport } from './routes/_app/feedback/index'
 import { Route as AppObservationsIdRouteImport } from './routes/_app/observations/$id'
@@ -31,10 +25,6 @@ import { Route as AppPlansPlanIdRouteImport } from './routes/_app/plans/$planId'
 import { Route as AppPlansNewRouteImport } from './routes/_app/plans/new'
 import { Route as AppSkillsIndexRouteImport } from './routes/_app/skills/index'
 import { Route as AppSkillsSlugRouteImport } from './routes/_app/skills/$slug'
-import { Route as AppTeamIndexRouteImport } from './routes/_app/team/index'
-import { Route as AppTeamPersonIdRouteImport } from './routes/_app/team/$personId'
-import { Route as AppCatalogSkillsIndexRouteImport } from './routes/_app/catalog/skills.index'
-import { Route as AppCatalogSkillsSlugRouteImport } from './routes/_app/catalog/skills.$slug'
 import { Route as AppPeopleIdIndexRouteImport } from './routes/_app/people/$id/index'
 import { Route as AppPeopleIdBadgesBadgeIdRouteImport } from './routes/_app/people/$id/badges.$badgeId'
 
@@ -52,24 +42,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAdoptionRoute = AppAdoptionRouteImport.update({
-  id: '/adoption',
-  path: '/adoption',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppCoachingRoute = AppCoachingRouteImport.update({
   id: '/coaching',
   path: '/coaching',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDevelopmentRoute = AppDevelopmentRouteImport.update({
-  id: '/development',
-  path: '/development',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppInboxRoute = AppInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProgramRoute = AppProgramRouteImport.update({
@@ -80,21 +55,6 @@ const AppProgramRoute = AppProgramRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAdminAiUsageRoute = AppAdminAiUsageRouteImport.update({
-  id: '/admin/ai-usage',
-  path: '/admin/ai-usage',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAdminAuditRoute = AppAdminAuditRouteImport.update({
-  id: '/admin/audit',
-  path: '/admin/audit',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAdminPolicyRoute = AppAdminPolicyRouteImport.update({
-  id: '/admin/policy',
-  path: '/admin/policy',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAttributesSlugRoute = AppAttributesSlugRouteImport.update({
@@ -147,26 +107,6 @@ const AppSkillsSlugRoute = AppSkillsSlugRouteImport.update({
   path: '/skills/$slug',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTeamIndexRoute = AppTeamIndexRouteImport.update({
-  id: '/team/',
-  path: '/team/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTeamPersonIdRoute = AppTeamPersonIdRouteImport.update({
-  id: '/team/$personId',
-  path: '/team/$personId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCatalogSkillsIndexRoute = AppCatalogSkillsIndexRouteImport.update({
-  id: '/catalog/skills/',
-  path: '/catalog/skills/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCatalogSkillsSlugRoute = AppCatalogSkillsSlugRouteImport.update({
-  id: '/catalog/skills/$slug',
-  path: '/catalog/skills/$slug',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppPeopleIdIndexRoute = AppPeopleIdIndexRouteImport.update({
   id: '/people/$id/',
   path: '/people/$id/',
@@ -182,58 +122,38 @@ const AppPeopleIdBadgesBadgeIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
-  '/adoption': typeof AppAdoptionRoute
   '/coaching': typeof AppCoachingRoute
-  '/development': typeof AppDevelopmentRoute
-  '/inbox': typeof AppInboxRoute
   '/program': typeof AppProgramRoute
   '/settings': typeof AppSettingsRoute
-  '/admin/ai-usage': typeof AppAdminAiUsageRoute
-  '/admin/audit': typeof AppAdminAuditRoute
-  '/admin/policy': typeof AppAdminPolicyRoute
   '/attributes/$slug': typeof AppAttributesSlugRoute
   '/observations/$id': typeof AppObservationsIdRoute
   '/observations/new': typeof AppObservationsNewRoute
   '/plans/$planId': typeof AppPlansPlanIdRoute
   '/plans/new': typeof AppPlansNewRoute
   '/skills/$slug': typeof AppSkillsSlugRoute
-  '/team/$personId': typeof AppTeamPersonIdRoute
   '/feedback/': typeof AppFeedbackIndexRoute
   '/people/': typeof AppPeopleIndexRoute
   '/plans/': typeof AppPlansIndexRoute
   '/skills/': typeof AppSkillsIndexRoute
-  '/team/': typeof AppTeamIndexRoute
-  '/catalog/skills/$slug': typeof AppCatalogSkillsSlugRoute
-  '/catalog/skills/': typeof AppCatalogSkillsIndexRoute
   '/people/$id/': typeof AppPeopleIdIndexRoute
   '/people/$id/badges/$badgeId': typeof AppPeopleIdBadgesBadgeIdRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
-  '/adoption': typeof AppAdoptionRoute
   '/coaching': typeof AppCoachingRoute
-  '/development': typeof AppDevelopmentRoute
-  '/inbox': typeof AppInboxRoute
   '/program': typeof AppProgramRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
-  '/admin/ai-usage': typeof AppAdminAiUsageRoute
-  '/admin/audit': typeof AppAdminAuditRoute
-  '/admin/policy': typeof AppAdminPolicyRoute
   '/attributes/$slug': typeof AppAttributesSlugRoute
   '/observations/$id': typeof AppObservationsIdRoute
   '/observations/new': typeof AppObservationsNewRoute
   '/plans/$planId': typeof AppPlansPlanIdRoute
   '/plans/new': typeof AppPlansNewRoute
   '/skills/$slug': typeof AppSkillsSlugRoute
-  '/team/$personId': typeof AppTeamPersonIdRoute
   '/feedback': typeof AppFeedbackIndexRoute
   '/people': typeof AppPeopleIndexRoute
   '/plans': typeof AppPlansIndexRoute
   '/skills': typeof AppSkillsIndexRoute
-  '/team': typeof AppTeamIndexRoute
-  '/catalog/skills/$slug': typeof AppCatalogSkillsSlugRoute
-  '/catalog/skills': typeof AppCatalogSkillsIndexRoute
   '/people/$id': typeof AppPeopleIdIndexRoute
   '/people/$id/badges/$badgeId': typeof AppPeopleIdBadgesBadgeIdRoute
 }
@@ -241,30 +161,20 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/_app/adoption': typeof AppAdoptionRoute
   '/_app/coaching': typeof AppCoachingRoute
-  '/_app/development': typeof AppDevelopmentRoute
-  '/_app/inbox': typeof AppInboxRoute
   '/_app/program': typeof AppProgramRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/admin/ai-usage': typeof AppAdminAiUsageRoute
-  '/_app/admin/audit': typeof AppAdminAuditRoute
-  '/_app/admin/policy': typeof AppAdminPolicyRoute
   '/_app/attributes/$slug': typeof AppAttributesSlugRoute
   '/_app/observations/$id': typeof AppObservationsIdRoute
   '/_app/observations/new': typeof AppObservationsNewRoute
   '/_app/plans/$planId': typeof AppPlansPlanIdRoute
   '/_app/plans/new': typeof AppPlansNewRoute
   '/_app/skills/$slug': typeof AppSkillsSlugRoute
-  '/_app/team/$personId': typeof AppTeamPersonIdRoute
   '/_app/feedback/': typeof AppFeedbackIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/plans/': typeof AppPlansIndexRoute
   '/_app/skills/': typeof AppSkillsIndexRoute
-  '/_app/team/': typeof AppTeamIndexRoute
-  '/_app/catalog/skills/$slug': typeof AppCatalogSkillsSlugRoute
-  '/_app/catalog/skills/': typeof AppCatalogSkillsIndexRoute
   '/_app/people/$id/': typeof AppPeopleIdIndexRoute
   '/_app/people/$id/badges/$badgeId': typeof AppPeopleIdBadgesBadgeIdRoute
 }
@@ -273,88 +183,58 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
-    | '/adoption'
     | '/coaching'
-    | '/development'
-    | '/inbox'
     | '/program'
     | '/settings'
-    | '/admin/ai-usage'
-    | '/admin/audit'
-    | '/admin/policy'
     | '/attributes/$slug'
     | '/observations/$id'
     | '/observations/new'
     | '/plans/$planId'
     | '/plans/new'
     | '/skills/$slug'
-    | '/team/$personId'
     | '/feedback/'
     | '/people/'
     | '/plans/'
     | '/skills/'
-    | '/team/'
-    | '/catalog/skills/$slug'
-    | '/catalog/skills/'
     | '/people/$id/'
     | '/people/$id/badges/$badgeId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
-    | '/adoption'
     | '/coaching'
-    | '/development'
-    | '/inbox'
     | '/program'
     | '/settings'
     | '/'
-    | '/admin/ai-usage'
-    | '/admin/audit'
-    | '/admin/policy'
     | '/attributes/$slug'
     | '/observations/$id'
     | '/observations/new'
     | '/plans/$planId'
     | '/plans/new'
     | '/skills/$slug'
-    | '/team/$personId'
     | '/feedback'
     | '/people'
     | '/plans'
     | '/skills'
-    | '/team'
-    | '/catalog/skills/$slug'
-    | '/catalog/skills'
     | '/people/$id'
     | '/people/$id/badges/$badgeId'
   id:
     | '__root__'
     | '/_app'
     | '/sign-in'
-    | '/_app/adoption'
     | '/_app/coaching'
-    | '/_app/development'
-    | '/_app/inbox'
     | '/_app/program'
     | '/_app/settings'
     | '/_app/'
-    | '/_app/admin/ai-usage'
-    | '/_app/admin/audit'
-    | '/_app/admin/policy'
     | '/_app/attributes/$slug'
     | '/_app/observations/$id'
     | '/_app/observations/new'
     | '/_app/plans/$planId'
     | '/_app/plans/new'
     | '/_app/skills/$slug'
-    | '/_app/team/$personId'
     | '/_app/feedback/'
     | '/_app/people/'
     | '/_app/plans/'
     | '/_app/skills/'
-    | '/_app/team/'
-    | '/_app/catalog/skills/$slug'
-    | '/_app/catalog/skills/'
     | '/_app/people/$id/'
     | '/_app/people/$id/badges/$badgeId'
   fileRoutesById: FileRoutesById
@@ -387,32 +267,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/adoption': {
-      id: '/_app/adoption'
-      path: '/adoption'
-      fullPath: '/adoption'
-      preLoaderRoute: typeof AppAdoptionRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/coaching': {
       id: '/_app/coaching'
       path: '/coaching'
       fullPath: '/coaching'
       preLoaderRoute: typeof AppCoachingRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/development': {
-      id: '/_app/development'
-      path: '/development'
-      fullPath: '/development'
-      preLoaderRoute: typeof AppDevelopmentRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/inbox': {
-      id: '/_app/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof AppInboxRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/program': {
@@ -427,27 +286,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/admin/ai-usage': {
-      id: '/_app/admin/ai-usage'
-      path: '/admin/ai-usage'
-      fullPath: '/admin/ai-usage'
-      preLoaderRoute: typeof AppAdminAiUsageRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/admin/audit': {
-      id: '/_app/admin/audit'
-      path: '/admin/audit'
-      fullPath: '/admin/audit'
-      preLoaderRoute: typeof AppAdminAuditRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/admin/policy': {
-      id: '/_app/admin/policy'
-      path: '/admin/policy'
-      fullPath: '/admin/policy'
-      preLoaderRoute: typeof AppAdminPolicyRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/attributes/$slug': {
@@ -520,34 +358,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSkillsSlugRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/team/': {
-      id: '/_app/team/'
-      path: '/team'
-      fullPath: '/team/'
-      preLoaderRoute: typeof AppTeamIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/team/$personId': {
-      id: '/_app/team/$personId'
-      path: '/team/$personId'
-      fullPath: '/team/$personId'
-      preLoaderRoute: typeof AppTeamPersonIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/catalog/skills/': {
-      id: '/_app/catalog/skills/'
-      path: '/catalog/skills'
-      fullPath: '/catalog/skills/'
-      preLoaderRoute: typeof AppCatalogSkillsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/catalog/skills/$slug': {
-      id: '/_app/catalog/skills/$slug'
-      path: '/catalog/skills/$slug'
-      fullPath: '/catalog/skills/$slug'
-      preLoaderRoute: typeof AppCatalogSkillsSlugRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/people/$id/': {
       id: '/_app/people/$id/'
       path: '/people/$id'
@@ -566,59 +376,39 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppAdoptionRoute: typeof AppAdoptionRoute
   AppCoachingRoute: typeof AppCoachingRoute
-  AppDevelopmentRoute: typeof AppDevelopmentRoute
-  AppInboxRoute: typeof AppInboxRoute
   AppProgramRoute: typeof AppProgramRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppAdminAiUsageRoute: typeof AppAdminAiUsageRoute
-  AppAdminAuditRoute: typeof AppAdminAuditRoute
-  AppAdminPolicyRoute: typeof AppAdminPolicyRoute
   AppAttributesSlugRoute: typeof AppAttributesSlugRoute
   AppObservationsIdRoute: typeof AppObservationsIdRoute
   AppObservationsNewRoute: typeof AppObservationsNewRoute
   AppPlansPlanIdRoute: typeof AppPlansPlanIdRoute
   AppPlansNewRoute: typeof AppPlansNewRoute
   AppSkillsSlugRoute: typeof AppSkillsSlugRoute
-  AppTeamPersonIdRoute: typeof AppTeamPersonIdRoute
   AppFeedbackIndexRoute: typeof AppFeedbackIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppPlansIndexRoute: typeof AppPlansIndexRoute
   AppSkillsIndexRoute: typeof AppSkillsIndexRoute
-  AppTeamIndexRoute: typeof AppTeamIndexRoute
-  AppCatalogSkillsSlugRoute: typeof AppCatalogSkillsSlugRoute
-  AppCatalogSkillsIndexRoute: typeof AppCatalogSkillsIndexRoute
   AppPeopleIdIndexRoute: typeof AppPeopleIdIndexRoute
   AppPeopleIdBadgesBadgeIdRoute: typeof AppPeopleIdBadgesBadgeIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAdoptionRoute: AppAdoptionRoute,
   AppCoachingRoute: AppCoachingRoute,
-  AppDevelopmentRoute: AppDevelopmentRoute,
-  AppInboxRoute: AppInboxRoute,
   AppProgramRoute: AppProgramRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
-  AppAdminAiUsageRoute: AppAdminAiUsageRoute,
-  AppAdminAuditRoute: AppAdminAuditRoute,
-  AppAdminPolicyRoute: AppAdminPolicyRoute,
   AppAttributesSlugRoute: AppAttributesSlugRoute,
   AppObservationsIdRoute: AppObservationsIdRoute,
   AppObservationsNewRoute: AppObservationsNewRoute,
   AppPlansPlanIdRoute: AppPlansPlanIdRoute,
   AppPlansNewRoute: AppPlansNewRoute,
   AppSkillsSlugRoute: AppSkillsSlugRoute,
-  AppTeamPersonIdRoute: AppTeamPersonIdRoute,
   AppFeedbackIndexRoute: AppFeedbackIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppPlansIndexRoute: AppPlansIndexRoute,
   AppSkillsIndexRoute: AppSkillsIndexRoute,
-  AppTeamIndexRoute: AppTeamIndexRoute,
-  AppCatalogSkillsSlugRoute: AppCatalogSkillsSlugRoute,
-  AppCatalogSkillsIndexRoute: AppCatalogSkillsIndexRoute,
   AppPeopleIdIndexRoute: AppPeopleIdIndexRoute,
   AppPeopleIdBadgesBadgeIdRoute: AppPeopleIdBadgesBadgeIdRoute,
 }
