@@ -22,6 +22,8 @@ is done, delete its line; when it needs a decision, follow the
 
 ## Engineering
 
+- **Catalog authoring buttons are gated by role checks in the web app** (`catalog-screens.tsx`), not by an `actions` list from the view as everywhere else. The server enforces it either way; move to view `actions` when the catalog screens are next touched.
+
 - **Adoption complement suppression**: a small cell can be derived by subtracting a shown figure from another. [ADR 0021](adr/0021-program-owner-and-adoption-view.md), `apps/server/src/features/shared/program.ts`
 - **I14 on real Postgres**: concurrent signatures are covered by an advisory lock but only tested on PGlite. [Invariants](testing/invariants.md)
 - **Axe accessibility scan** in the screenshot run. [DESIGN.md](../apps/web/DESIGN.md)
